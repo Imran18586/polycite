@@ -1,50 +1,80 @@
-# Builds PolyCite for Windows, Apple Silicon Macs and Intel Macs, and tests every build before keeping it:
-# each app is started and used (a reference, a PDF read and highlighted with tags, summaries in Word and PDF,
-# a watched folder) by packaging/app_smoke_test.py. The Windows installer is also installed on a real Windows machine.
-# Upload: this file as .github/workflows/build.yml and PolyCite-1.0.0-source.zip (as it is, not unpacked) or the
-# unpacked source.
-# Start it: GitHub > Actions > "Build PolyCite 1.0.0" > Run workflow. The files appear under "Artifacts".
 name: Build PolyCite 1.0.0
 
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: Platforms to build
+        type: choice
+        default: Windows
+        options: [Windows, macOS, All]
   push:
-    branches: [main]
+    branches: [main, master]
 
 permissions:
   contents: read
 env:
+  PYTHONUTF8: "1"
+  PYTHONUNBUFFERED: "1"
   POLYCITE_UPDATE_REPO: ${{ vars.POLYCITE_UPDATE_REPO }}
+
+defaults:
+  run:
+    working-directory: ci-src
 
 jobs:
   windows:
+    if: github.event_name == 'push' || inputs.target != 'macOS'
+    timeout-minutes: 45
     name: Windows (build)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Unpack the source (when it was uploaded as the one file PolyCite-1.0.0-source.zip)
-        shell: bash
-        run: |
-          if [ ! -f polycite_app.py ] && [ -f PolyCite-1.0.0-source.zip ]; then
-            rm -rf "$RUNNER_TEMP/src"; mkdir -p "$RUNNER_TEMP/src"; unzip -q -o PolyCite-1.0.0-source.zip -d "$RUNNER_TEMP/src"
-            d=$(dirname "$(find "$RUNNER_TEMP/src" -maxdepth 3 -name polycite_app.py | head -1)")
-            cp -R "$d"/. .
-          fi
-          test -f packaging/windows/window_smoke.py || { echo "Please use the revised source archive with the desktop startup test."; exit 1; }
-          test -f polycite_app.py || { echo "The PolyCite source was not found: upload PolyCite-1.0.0-source.zip"; exit 1; }
-
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+        id: checkout
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        id: python
         with:
           python-version: "3.12"
 
+      - name: Find the uploaded PolyCite folder
+        id: locate
+        working-directory: .
+        shell: python
+        run: |
+          from pathlib import Path
+          import shutil
+          root = Path.cwd()
+          found = [d for d in [root, *root.iterdir()] if (d/"tools/prepare_source.py").is_file()]
+          if len(found) != 1:
+              raise SystemExit("Upload the four unpacked folders and three files from PolyCite-GitHub. Keep exactly one source copy.")
+          src = found[0]
+          print("Building from", src)
+          for rel in ["polycite_app.py","requirements.txt","packaging/windows/window_smoke.py","polycite/data/styles.zip","ui/part1.html","tools/static-resources.zip"]:
+              if not (src/rel).is_file():
+                  raise SystemExit("Incomplete upload. Missing "+rel)
+          out = root / "ci-src"
+          out.mkdir()
+          for name in ("packaging", "polycite", "tools", "ui"):
+              shutil.copytree(src/name, out/name)
+          for name in ("polycite_app.py","requirements.txt"):
+              shutil.copy2(src/name, out/name)
+
+      - name: Check the PDF and Word files
+        id: resources
+        run: python tools/prepare_source.py
+
       - name: Install the build tools
+        id: dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq nsis mingw-w64 zip
-          python -m pip install --upgrade pip zstandard -r requirements.txt
+          sudo apt-get install -y -qq nsis gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64 zip
+          python -m pip install --upgrade pip
+          python -m pip install zstandard -r requirements.txt
 
       - name: Run the tests
+        id: tests
         run: |
           python tools/test_backend.py
           python tools/test_regression.py
@@ -54,53 +84,97 @@ jobs:
           python tools/configure_updates.py
 
       - name: Build the Windows installer and portable ZIP
+        id: compile
         env:
           PY312: python
         run: bash packaging/windows/build_win.sh
 
-      - name: Start the built program files and use them (with Python 3.12, as on Windows)
+      - name: Test packaged Python files on Linux before the Windows installation test
+        id: smoke
+        timeout-minutes: 10
         run: |
-          grep -v -e pythonnet -e clr_loader packaging/requirements-win.txt > /tmp/req.txt
-          python -m pip install --target /tmp/site -r /tmp/req.txt
-          printf '#!/bin/bash\nPYTHONPATH=/tmp/site exec python -B "%s/build/win/PolyCite/app/run.py"\n' "$PWD" > /tmp/run.sh
-          chmod +x /tmp/run.sh
-          python packaging/app_smoke_test.py /tmp/run.sh
+          test -s build/win-out/PolyCite-1.0.0-Setup-windows.exe
+          test -s build/win-out/PolyCite-1.0.0-windows-portable.zip
+          python packaging/app_smoke_test.py "$(command -v python)" "$PWD/build/win/PolyCite/app/run.py"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
+        id: upload
         with:
           name: PolyCite-1.0.0-Windows
+          if-no-files-found: error
+          compression-level: 0
           path: |
-            build/win-out/PolyCite-1.0.0-Setup-windows.exe
-            build/win-out/PolyCite-1.0.0-windows-portable.zip
+            ci-src/build/win-out/PolyCite-1.0.0-Setup-windows.exe
+            ci-src/build/win-out/PolyCite-1.0.0-windows-portable.zip
+
+
+      - name: Record the failing step
+        if: failure()
+        working-directory: .
+        shell: bash
+        env:
+          JOB_STEPS: ${{ toJSON(steps) }}
+        run: |
+          node -e 'for(const [key,s] of Object.entries(JSON.parse(process.env.JOB_STEPS))) console.log(key,s.outcome)' > diagnostics.txt
+          echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> diagnostics.txt
+          echo "Open the first red step of this job for the error message." >> diagnostics.txt
+          cat diagnostics.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: PolyCite-diagnostics-Windows-build
+          path: diagnostics.txt
 
   windows-install:
+    timeout-minutes: 20
     name: Windows (install and use)
     needs: windows
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Unpack the source (when it was uploaded as the one file PolyCite-1.0.0-source.zip)
-        shell: bash
-        run: |
-          if [ ! -f polycite_app.py ] && [ -f PolyCite-1.0.0-source.zip ]; then
-            rm -rf "$RUNNER_TEMP/src"; mkdir -p "$RUNNER_TEMP/src"; unzip -q -o PolyCite-1.0.0-source.zip -d "$RUNNER_TEMP/src"
-            d=$(dirname "$(find "$RUNNER_TEMP/src" -maxdepth 3 -name polycite_app.py | head -1)")
-            cp -R "$d"/. .
-          fi
-          test -f packaging/windows/window_smoke.py || { echo "Please use the revised source archive with the desktop startup test."; exit 1; }
-          test -f polycite_app.py || { echo "The PolyCite source was not found: upload PolyCite-1.0.0-source.zip"; exit 1; }
-
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+        id: checkout
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        id: python
         with:
           python-version: "3.12"
 
-      - uses: actions/download-artifact@v4
+      - name: Find the uploaded PolyCite folder
+        id: locate
+        working-directory: .
+        shell: python
+        run: |
+          from pathlib import Path
+          import shutil
+          root = Path.cwd()
+          found = [d for d in [root, *root.iterdir()] if (d/"tools/prepare_source.py").is_file()]
+          if len(found) != 1:
+              raise SystemExit("Upload the four unpacked folders and three files from PolyCite-GitHub. Keep exactly one source copy.")
+          src = found[0]
+          print("Building from", src)
+          for rel in ["polycite_app.py","requirements.txt","packaging/windows/window_smoke.py","polycite/data/styles.zip","ui/part1.html","tools/static-resources.zip"]:
+              if not (src/rel).is_file():
+                  raise SystemExit("Incomplete upload. Missing "+rel)
+          out = root / "ci-src"
+          out.mkdir()
+          for name in ("packaging", "polycite", "tools", "ui"):
+              shutil.copytree(src/name, out/name)
+          for name in ("polycite_app.py","requirements.txt"):
+              shutil.copy2(src/name, out/name)
+
+      - name: Check the PDF and Word files
+        id: resources
+        run: python tools/prepare_source.py
+
+      - uses: actions/download-artifact@v8
+        id: download
         with:
           name: PolyCite-1.0.0-Windows
-          path: out
+          path: ci-src/out
 
       - name: Install PolyCite with the installer (silently, as a normal user)
+        id: install
         shell: pwsh
         run: |
           Start-Process -Wait -FilePath "out\PolyCite-1.0.0-Setup-windows.exe" -ArgumentList "/S"
@@ -110,6 +184,7 @@ jobs:
           if (-not (Test-Path "$env:USERPROFILE\Desktop\PolyCite.lnk")) { Write-Warning "no desktop shortcut" }
 
       - name: Verify replacement and check for stale files
+        id: upgrade
         shell: pwsh
         run: |
           $dir = "$env:LOCALAPPDATA\Programs\PolyCite"
@@ -120,22 +195,45 @@ jobs:
           if ($entry.DisplayVersion -ne "1.0.0") { throw "Incorrect Windows version" }
 
       - name: Start the installed PolyCite and use it
+        id: installed_smoke
         shell: pwsh
         run: python packaging/app_smoke_test.py "$env:LOCALAPPDATA\Programs\PolyCite\PolyCite.exe"
 
       - name: Open the real desktop, check responsiveness, close and reopen
+        id: window
         timeout-minutes: 5
         shell: pwsh
         run: python packaging/windows/window_smoke.py "$env:LOCALAPPDATA\Programs\PolyCite\PolyCite.exe"
 
       - name: Uninstall
+        id: uninstall
         shell: pwsh
         run: |
           $dir = "$env:LOCALAPPDATA\Programs\PolyCite"
           Start-Process -Wait -FilePath "$dir\Uninstall PolyCite.exe" -ArgumentList "/S", "_?=$dir"
           if (Test-Path "$env:LOCALAPPDATA\Programs\PolyCite\PolyCite.exe") { throw "uninstall left PolyCite.exe" }
 
+
+      - name: Record the failing step
+        if: failure()
+        working-directory: .
+        shell: bash
+        env:
+          JOB_STEPS: ${{ toJSON(steps) }}
+        run: |
+          node -e 'for(const [key,s] of Object.entries(JSON.parse(process.env.JOB_STEPS))) console.log(key,s.outcome)' > diagnostics.txt
+          echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> diagnostics.txt
+          echo "Open the first red step of this job for the error message." >> diagnostics.txt
+          cat diagnostics.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: PolyCite-diagnostics-Windows-install
+          path: diagnostics.txt
+
   mac:
+    if: github.event_name == 'push' || inputs.target != 'Windows'
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
@@ -149,29 +247,50 @@ jobs:
     env:
       HAS_CERT: ${{ secrets.MACOS_CERTIFICATE != '' }}
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Unpack the source (when it was uploaded as the one file PolyCite-1.0.0-source.zip)
-        shell: bash
-        run: |
-          if [ ! -f polycite_app.py ] && [ -f PolyCite-1.0.0-source.zip ]; then
-            rm -rf "$RUNNER_TEMP/src"; mkdir -p "$RUNNER_TEMP/src"; unzip -q -o PolyCite-1.0.0-source.zip -d "$RUNNER_TEMP/src"
-            d=$(dirname "$(find "$RUNNER_TEMP/src" -maxdepth 3 -name polycite_app.py | head -1)")
-            cp -R "$d"/. .
-          fi
-          test -f packaging/windows/window_smoke.py || { echo "Please use the revised source archive with the desktop startup test."; exit 1; }
-          test -f polycite_app.py || { echo "The PolyCite source was not found: upload PolyCite-1.0.0-source.zip"; exit 1; }
-
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+        id: checkout
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        id: python
         with:
           python-version: "3.12"
 
+      - name: Find the uploaded PolyCite folder
+        id: locate
+        working-directory: .
+        shell: python
+        run: |
+          from pathlib import Path
+          import shutil
+          root = Path.cwd()
+          found = [d for d in [root, *root.iterdir()] if (d/"tools/prepare_source.py").is_file()]
+          if len(found) != 1:
+              raise SystemExit("Upload the four unpacked folders and three files from PolyCite-GitHub. Keep exactly one source copy.")
+          src = found[0]
+          print("Building from", src)
+          for rel in ["polycite_app.py","requirements.txt","packaging/windows/window_smoke.py","polycite/data/styles.zip","ui/part1.html","tools/static-resources.zip"]:
+              if not (src/rel).is_file():
+                  raise SystemExit("Incomplete upload. Missing "+rel)
+          out = root / "ci-src"
+          out.mkdir()
+          for name in ("packaging", "polycite", "tools", "ui"):
+              shutil.copytree(src/name, out/name)
+          for name in ("polycite_app.py","requirements.txt"):
+              shutil.copy2(src/name, out/name)
+
+      - name: Check the PDF and Word files
+        id: resources
+        run: python tools/prepare_source.py
+
       - name: Install the build tools and PolyCite's packages
+        id: dependencies
         run: |
           python -m pip install --upgrade pip "pyinstaller==6.22.3"
           bash packaging/mac_packages.sh
 
       - name: Run the tests
+        id: tests
         run: |
           python tools/test_backend.py
           python tools/test_regression.py
@@ -181,6 +300,7 @@ jobs:
           python tools/configure_updates.py
 
       - name: Load the Apple Developer ID certificate (only when you added it as a secret)
+        id: certificate
         if: env.HAS_CERT == 'true'
         env:
           MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
@@ -196,15 +316,33 @@ jobs:
           rm cert.p12
 
       - name: Build the app and the disk image
+        id: package_mac
         env:
           MACOS_INSTALLER_IDENTITY: ${{ secrets.MACOS_INSTALLER_IDENTITY }}
           MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
-        run: python packaging/build_app.py
+        run: |
+          python packaging/build_app.py
+          test -s "dist/PolyCite-1.0.0-mac-${{ matrix.label }}.pkg"
+          test -s "dist/PolyCite-1.0.0-mac-${{ matrix.label }}.dmg"
+          python packaging/app_smoke_test.py "$PWD/dist/PolyCite.app/Contents/MacOS/PolyCite"
+
+      - uses: actions/upload-artifact@v7
+        id: upload
+        with:
+          name: PolyCite-1.0.0-mac-${{ matrix.label }}
+          if-no-files-found: error
+          compression-level: 0
+          path: |
+            ci-src/dist/PolyCite-1.0.0-mac-${{ matrix.label }}.dmg
+            ci-src/dist/PolyCite-1.0.0-mac-${{ matrix.label }}.pkg
+            ci-src/dist/mac-${{ matrix.label }}-min-macos.txt
 
       - name: Test the upgrade package
+        id: pkg
+        timeout-minutes: 10
         run: |
           pkg="dist/PolyCite-1.0.0-mac-${{ matrix.label }}.pkg"
           sudo installer -pkg "$pkg" -target /
@@ -212,16 +350,28 @@ jobs:
           python packaging/app_smoke_test.py "/Applications/PolyCite.app/Contents/MacOS/PolyCite"
 
       - name: Start the app from the disk image and use it
+        id: dmg
+        timeout-minutes: 10
         run: |
           hdiutil attach "dist/PolyCite-1.0.0-mac-${{ matrix.label }}.dmg" -nobrowse -mountpoint /tmp/pcdmg
+          trap 'hdiutil detach /tmp/pcdmg' EXIT
           python packaging/app_smoke_test.py "/tmp/pcdmg/PolyCite.app/Contents/MacOS/PolyCite"
-          hdiutil detach /tmp/pcdmg
           echo "Needs macOS $(cat dist/mac-${{ matrix.label }}-min-macos.txt) or later"
 
-      - uses: actions/upload-artifact@v4
+
+      - name: Record the failing step
+        if: failure()
+        working-directory: .
+        shell: bash
+        env:
+          JOB_STEPS: ${{ toJSON(steps) }}
+        run: |
+          node -e 'for(const [key,s] of Object.entries(JSON.parse(process.env.JOB_STEPS))) console.log(key,s.outcome)' > diagnostics.txt
+          echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> diagnostics.txt
+          echo "Open the first red step of this job for the error message." >> diagnostics.txt
+          cat diagnostics.txt >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: failure()
         with:
-          name: PolyCite-1.0.0-mac-${{ matrix.label }}
-          path: |
-            dist/PolyCite-1.0.0-mac-${{ matrix.label }}.dmg
-            dist/PolyCite-1.0.0-mac-${{ matrix.label }}.pkg
-            dist/mac-${{ matrix.label }}-min-macos.txt
+          name: PolyCite-diagnostics-Mac-${{ matrix.label }}
+          path: diagnostics.txt
