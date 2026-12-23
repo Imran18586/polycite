@@ -1,0 +1,6 @@
+#!/bin/sh
+if /usr/bin/pgrep -f '^/Applications/PolyCite( Beta)?[.]app/Contents/MacOS/PolyCite( Beta)?( |$)' >/dev/null; then
+    echo 'Save and quit PolyCite before installing.' >&2
+    exit 1
+fi
+exit 0

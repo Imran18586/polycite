@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PolyCite: Style &amp; Format</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<script src="dialog.js?v=20261109a"></script>
+<link rel="stylesheet" href="dialog.css?v=20261109a">
+<style>.cols{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:0}.cols>div{overflow:auto;min-height:0}.cols>div+div{border-left:1px solid var(--line)}#sList{max-height:none}</style>
+</head><body>
+<header><b>PolyCite</b><span>Style &amp; format of citations and the reference list</span></header>
+<div class="cols">
+  <div>
+    <div class="sec"><h2>Citation style</h2>
+      <div class="prev" id="cur" style="font-family:inherit;font-size:13px"></div>
+      <input type="search" id="sq" placeholder="Search 10,000+ styles: APA, Harvard, IEEE, Vancouver, a journal name…" style="width:100%">
+    </div>
+    <div id="sList"></div>
+  </div>
+  <div>
+    <div class="sec"><h2>Font</h2>
+      <div class="g2"><div><label class="l" for="fFont">Font</label><select id="fFont" style="width:100%"><option value="">Same as my text</option><option>Times New Roman</option><option>Arial</option><option>Calibri</option><option>Cambria</option><option>Georgia</option><option>Garamond</option><option>Book Antiqua</option><option>Palatino Linotype</option><option>Century Schoolbook</option><option>Helvetica</option><option>Verdana</option><option>Tahoma</option><option>Aptos</option><option value="*">Other font…</option></select>
+        <input type="text" id="fFontOther" placeholder="Font name exactly as in Word" style="display:none;width:100%;margin-top:5px"></div>
+      <div><label class="l" for="fSize">Size</label><select id="fSize" style="width:100%"><option value="0">Same as my text</option><option>8</option><option>9</option><option>10</option><option>10.5</option><option>11</option><option>12</option><option>13</option><option>14</option><option>16</option></select></div></div>
+    </div>
+    <div class="sec"><h2>Reference list</h2>
+      <div class="g2">
+        <div><label class="l" for="fPStyle">Word style of the list</label><select id="fPStyle" style="width:100%"><option value="">Normal</option><option value="Bibliography">Bibliography</option><option value="*">Type a style name…</option></select>
+          <input type="text" id="fPStyleOther" placeholder="Name of a style in your document" style="display:none;width:100%;margin-top:5px"></div>
+        <div><label class="l" for="fSpacing">Line spacing</label><select id="fSpacing" style="width:100%"><option value="0">Same as document</option><option value="12">Single</option><option value="18">1.5 lines</option><option value="24">Double</option></select></div>
+        <div><label class="l" for="fAfter">Space after each reference</label><select id="fAfter" style="width:100%"><option value="-1">Same as document</option><option value="0">None</option><option value="6">6 pt</option><option value="12">12 pt</option></select></div>
+        <div><label class="l" for="fHang">Hanging indent</label><select id="fHang" style="width:100%"><option value="style">As the style says</option><option value="always">Always</option><option value="never">Never</option></select></div>
+        <div><label class="l" for="bibTitle">Heading text</label><input type="text" id="bibTitle" style="width:100%" placeholder="References"></div>
+        <div><label class="l" for="fHead">Heading</label><select id="fHead" style="width:100%"><option value="Heading1">Heading 1</option><option value="Heading2">Heading 2</option><option value="bold">Bold text</option><option value="none">No heading</option></select></div>
+      </div>
+      <label class="chk small" style="margin-top:8px"><input type="checkbox" id="headFont" checked> Use the font above for the heading too</label>
+      <div class="small muted" id="psNote" style="margin-top:6px"></div>
+    </div>
+    <div class="sec"><h2>Protect and finish</h2>
+      <label class="chk"><input type="checkbox" id="merge"> Join citations that stand next to each other: (Smith, 2020) (Lee, 2021) becomes (Lee, 2021; Smith, 2020)</label>
+      <label class="chk"><input type="checkbox" id="lock"> Lock citations and the list (change them only through PolyCite)</label>
+      <p class="small muted" style="margin:10px 0 6px">Before you submit to a journal you can turn all citations and the list into ordinary text. <b>Save a copy first</b>: afterwards PolyCite cannot update the document.</p>
+      <button class="btn danger" id="unlink">Convert to plain text…</button>
+      <div class="note" id="unlinkAsk" style="display:none;margin-top:8px">Convert all citations and the reference list to plain text now?
+        <div class="bar" style="padding:8px 0 0"><button class="btn danger" id="unlinkYes">Convert</button><button class="btn" id="unlinkNo">Cancel</button></div></div>
+    </div>
+  </div>
+</div>
+<div class="bar bottom"><span class="grow small" id="msg"></span><button class="btn pri" id="close">Close</button></div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+(function () {
+  const { $, esc } = D;
+  let S = { st: {}, idx: [] };
+  const POP = ["apa", "harvard-cite-them-right", "modern-language-association", "chicago-author-date", "chicago-notes-bibliography", "ieee", "nlm-citation-sequence", "american-medical-association", "nature", "elsevier-harvard"];
+  function rank(s, q) { const t = s.title.toLowerCase(), id = s.id.toLowerCase(), qq = q.replace(/\s+/g, "-"); if (id === qq || t === q || (s.short || "").toLowerCase() === q) return 0; if (!s.parent && (t.startsWith(q) || id.startsWith(qq))) return 1; if (!s.parent) return 2; if (t.startsWith(q)) return 3; return 4; }
+  function styles() {
+    const q = $("#sq").value.trim().toLowerCase(), d = S.st.d || {};
+    let arr;
+    if (!q) arr = [...new Set([d.style, ...(S.st.recent || []), ...POP])].map(id => S.idx.find(s => s.id === id)).filter(Boolean);
+    else { const w = q.split(/\s+/); arr = S.idx.filter(s => { const h = (s.title + " " + s.id + " " + (s.short || "")).toLowerCase(); return w.every(x => h.includes(x)); }).sort((a, b) => rank(a, q) - rank(b, q) || a.title.length - b.title.length).slice(0, 150); }
+    $("#sList").innerHTML = (q ? "" : '<div class="small muted" style="padding:6px 16px">Current, recent and popular styles. Type to search all.</div>') +
+      (arr.map(s => `<div class="st${s.id === d.style ? " cur" : ""}" data-sid="${esc(s.id)}" style="padding-left:16px">${esc(s.title)}<small>${esc(s.fmt || "")}</small></div>`).join("") || '<div class="empty">No style found.</div>');
+  }
+  function fill() {
+    const d = S.st.d || {}, F = d.fmt || {};
+    $("#cur").innerHTML = `<b>${esc(S.st.styleTitle || d.style)}</b>` + (S.st.note ? " · footnote style" : "");
+    const fonts = [...$("#fFont").options].map(o => o.value);
+    const known = !F.font || fonts.includes(F.font);
+    $("#fFont").value = known ? (F.font || "") : "*"; $("#fFontOther").value = known ? "" : F.font; $("#fFontOther").style.display = known ? "none" : "block";
+    const sz = String(F.size || 0); if (![...$("#fSize").options].some(o => o.value === sz)) $("#fSize").append(new Option(sz, sz)); $("#fSize").value = sz;
+    const list = S.st.styles;
+    if (list && list.length) {
+      const names = [...new Set(list.map(s => s.name))].filter(n => n && !/^heading \d|^toc \d|^title$|^subtitle$/i.test(n) && n !== "Normal" && n !== "Bibliography").sort((a, b) => a.localeCompare(b));
+      $("#fPStyle").innerHTML = '<option value="">Normal</option><option value="Bibliography">Bibliography</option>' + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join("") + '<option value="*">Type a style name…</option>';
+      $("#psNote").textContent = `The Word style list shows the ${names.length + 2} paragraph styles of this document.`;
+    }
+    const ps = F.pstyle || ""; const psKnown = [...$("#fPStyle").options].some(o => o.value === ps);
+    $("#fPStyle").value = psKnown ? ps : "*"; $("#fPStyleOther").value = psKnown ? "" : ps; $("#fPStyleOther").style.display = psKnown ? "none" : "block";
+    $("#fSpacing").value = String(F.spacing || 0); $("#fAfter").value = String(F.after == null ? -1 : F.after); $("#fHang").value = F.hang || "style";
+    $("#fHead").value = d.bibHeading === false ? "none" : (F.heading || "Heading1"); $("#bibTitle").value = d.bibTitle || "References"; $("#headFont").checked = F.headFont !== false; $("#lock").checked = !!d.lock; $("#merge").checked = d.merge !== false;
+    styles();
+  }
+  function fmt() {
+    const font = $("#fFont").value === "*" ? $("#fFontOther").value.trim() : $("#fFont").value;
+    const pstyle = $("#fPStyle").value === "*" ? $("#fPStyleOther").value.trim() : $("#fPStyle").value;
+    return { fmt: { font, size: +$("#fSize").value || 0, spacing: +$("#fSpacing").value || 0, after: +$("#fAfter").value, hang: $("#fHang").value, heading: $("#fHead").value, pstyle, headFont: $("#headFont").checked },
+      bibHeading: $("#fHead").value !== "none", bibTitle: $("#bibTitle").value.trim() || "References", lock: $("#lock").checked, merge: $("#merge").checked };
+  }
+  async function act(a, okMsg) { await D.busy(async () => { S.st = await D.send(a); fill(); $("#msg").textContent = S.st.msg || okMsg || ""; if (okMsg) D.toast(okMsg); }); }
+  const apply = () => act(Object.assign({ action: "format" }, fmt()), "Applied to all citations and the reference list.");
+  D.ready(async () => {
+    S.st = await D.state(); if (S.st.error) throw new Error(S.st.error);
+    S.idx = (await D.api("/api/styles/index")).map(r => ({ id: r[0], title: r[1], short: r[2], fmt: r[3], parent: r[5] }));
+    fill();
+    let t; $("#sq").addEventListener("input", () => { clearTimeout(t); t = setTimeout(styles, 120); });
+    $("#sList").addEventListener("click", e => { const s = e.target.closest(".st"); if (s) act({ action: "style", id: s.dataset.sid }, "Style changed: citations and the list are rewritten."); });
+    $("#fFont").onchange = () => { const o = $("#fFont").value === "*"; $("#fFontOther").style.display = o ? "block" : "none"; if (o) $("#fFontOther").focus(); else apply(); };
+    $("#fPStyle").onchange = () => { const o = $("#fPStyle").value === "*"; $("#fPStyleOther").style.display = o ? "block" : "none"; if (o) $("#fPStyleOther").focus(); else apply(); };
+    ["#fFontOther", "#fPStyleOther", "#bibTitle"].forEach(id => { $(id).addEventListener("keydown", e => { if (e.key === "Enter") apply(); }); $(id).addEventListener("change", apply); });
+    ["#fSize", "#fSpacing", "#fAfter", "#fHang", "#fHead", "#headFont", "#lock", "#merge"].forEach(id => $(id).onchange = apply);
+    $("#unlink").onclick = () => { $("#unlinkAsk").style.display = "block"; };
+    $("#unlinkNo").onclick = () => { $("#unlinkAsk").style.display = "none"; };
+    $("#unlinkYes").onclick = () => { $("#unlinkAsk").style.display = "none"; act({ action: "unlink" }, "Converted to plain text."); };
+    $("#close").onclick = () => D.send({ action: "close" });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") D.send({ action: "close" }); });
+  });
+})();
+</script>
+</body></html>

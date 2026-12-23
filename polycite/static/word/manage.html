@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PolyCite: Edit &amp; Manage Citations</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<script src="dialog.js?v=20261109a"></script>
+<link rel="stylesheet" href="dialog.css?v=20261109a">
+</head><body>
+<header><b>PolyCite</b><span>Edit &amp; manage citations</span><span class="sp"></span><span id="styleName" class="small"></span></header>
+<div class="bar top"><span id="status" class="grow small"></span><button class="btn" id="upd">Update References</button></div>
+<div class="split">
+  <div class="clist" id="clist"></div>
+  <div class="ed" id="ed"><div class="empty">Choose a citation on the left.</div></div>
+</div>
+<div class="bar bottom"><span class="grow small muted">Changes are made in your document at once. You can also type over a citation or a reference in Word: PolyCite keeps your wording.</span><button class="btn pri" id="close">Close</button></div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+(function () {
+  const { $, esc } = D;
+  let S = { st: {}, lib: new Map(), cur: null, c: null };
+  const refOf = id => S.lib.get(String(id)) || (S.st.items || {})[String(id)] || {};
+  function status() {
+    const r = S.st.report || {}, n = (S.st.list || []).length;
+    $("#status").innerHTML = n ? `<b>${n}</b> citation${n > 1 ? "s" : ""} · <b>${r.references != null ? r.references : "–"}</b> reference${r.references === 1 ? "" : "s"} in the list` +
+      (r.edited ? ` · ${r.edited} with your own wording` : "") + (r.missing ? ` · <span style="color:var(--warn)">${r.missing} not in your library (saved copy used)</span>` : "")
+      + (r.bibEdited ? ' · <span style="color:var(--warn)">the reference list was changed by hand and is kept as typed</span> <button class="lnk" id="rebuild">Rebuild it</button>' : "")
+      : "No citations in this document yet. Use Insert Citation on the PolyCite tab.";
+    const rb = $("#rebuild"); if (rb) rb.onclick = () => act({ action: "rebuild" }, "Reference list rebuilt.");
+  }
+  function list() {
+    const L = S.st.list || [];
+    $("#clist").innerHTML = L.length ? L.map(c => `<div class="ci${c.cid === S.cur ? " on" : ""}" data-cid="${esc(c.cid)}"><div class="n">${c.n}${c.note ? " · footnote " + c.note : ""}${c.custom ? " · your wording" : ""}</div><div class="t">${esc((c.text || "").trim() || "(empty)")}</div></div>`).join("")
+      : '<div class="empty">No citations yet.</div>';
+  }
+  function editor() {
+    const E = $("#ed"), row = (S.st.list || []).find(x => x.cid === S.cur);
+    if (!row) { E.innerHTML = '<div class="empty">Choose a citation on the left.</div>'; return; }
+    const c = S.c;
+    E.innerHTML = `<h3>In the document</h3><div class="prev">${esc((row.text || "").trim())}</div><h3>References</h3>` +
+      c.items.map((it, k) => { const d = refOf(it.id); return `<div class="ref"><div class="r"><b>${esc(D.authors(d) || d.title || "Reference " + it.id)} (${esc(D.year(d))})</b>
+        <span style="white-space:nowrap">${k ? `<button class="lnk" data-up="${k}" title="Move up">▲</button>` : ""}<button class="lnk" data-det="${k}">Details</button><button class="lnk red" data-rm="${k}">Remove</button></span></div>
+        <div class="small muted">${esc((d.title || "").slice(0, 160))}</div>
+        <div class="g3"><input type="text" data-f="locator" data-k="${k}" value="${esc(it.locator || "")}" placeholder="Page(s)"><input type="text" data-f="prefix" data-k="${k}" value="${esc(it.prefix || "")}" placeholder="Text before, e.g. see"><input type="text" data-f="suffix" data-k="${k}" value="${esc(it.suffix || "")}" placeholder="Text after"></div></div>`; }).join("") +
+      `<label class="l">Add a reference from your library</label><input type="search" id="addq" placeholder="Type an author, title or year" style="width:100%"><div class="hits" id="hits" style="display:none"></div>
+      <div class="g2" style="margin-top:4px"><div><label class="l">Form</label><select id="form" style="width:100%"><option value="">Standard (Smith, 2020)</option><option value="composite">Narrative: Smith (2020)</option><option value="suppress-author">Year only (2020)</option></select></div>
+      <div><label class="l">Your own wording (optional)</label><input type="text" id="wording" style="width:100%" value="${esc(c.custom !== undefined ? String(c.custom).trim() : "")}" placeholder="Leave empty: PolyCite writes it"></div></div>
+      <div class="bar" style="padding:12px 0 0"><button class="btn pri" id="save">Save changes</button><button class="btn" id="goto">Show in document</button><span class="grow"></span><button class="btn danger" id="del">Delete citation</button></div>`;
+    $("#form").value = c.mode || "";
+    $("#addq").addEventListener("input", () => {
+      const q = $("#addq").value.trim().toLowerCase(), H = $("#hits"); if (!q) { H.style.display = "none"; return; }
+      const w = q.split(/\s+/), arr = [...S.lib.values()].filter(d => !c.items.some(it => String(it.id) === String(d.id)) && w.every(x => D.hay(d).includes(x))).slice(0, 12);
+      H.innerHTML = arr.length ? arr.map(d => `<div data-add="${d.id}"><b>${esc(D.authors(d) || "(no author)")} (${esc(D.year(d))})</b> ${esc((d.title || "").slice(0, 110))}</div>`).join("") : '<div class="muted">No match in your library.</div>';
+      H.style.display = "block";
+    });
+  }
+  function read() {
+    document.querySelectorAll("#ed input[data-f]").forEach(i => { const it = S.c.items[+i.dataset.k]; if (!it) return; const v = i.value.trim(); if (v) it[i.dataset.f] = v; else delete it[i.dataset.f]; if (i.dataset.f === "locator") { if (v) it.label = "page"; else delete it.label; } });
+    S.c.mode = $("#form").value;
+  }
+  function choose(cid) {
+    S.cur = cid; const row = (S.st.list || []).find(x => x.cid === cid);
+    S.c = row ? JSON.parse(JSON.stringify(row.c)) : null; list(); editor();
+  }
+  async function act(a, okMsg) {
+    await D.busy(async () => { S.st = await D.send(a); status(); if (!(S.st.list || []).some(x => x.cid === S.cur)) S.cur = null; choose(S.cur); if (okMsg) D.toast(okMsg); });
+  }
+  async function save() {
+    read();
+    const row = (S.st.list || []).find(x => x.cid === S.cur), orig = row ? row.c : {};
+    const typed = $("#wording").value.replace(/\s+/g, " ").trim();
+    const same = orig.custom !== undefined && typed && orig.custom.replace(/\s+/g, "") === typed.replace(/\s+/g, "");
+    const refsChanged = JSON.stringify(orig.items) !== JSON.stringify(S.c.items) || (orig.mode || "") !== (S.c.mode || "");
+    if (!typed) S.c.custom = null; else if (same && !refsChanged) { S.c.custom = orig.custom; S.c.base = orig.base; } else if (same) S.c.custom = null; else { S.c.custom = typed; S.c.base = "__next"; }
+    await act({ action: "save", cid: S.cur, c: S.c }, S.c.items.length ? "Citation updated." : "Citation deleted.");
+  }
+  function refDetails(id) {
+    const d = S.lib.get(String(id));
+    if (!d) { D.toast("This reference is not in your PolyCite library on this computer.", true); return; }
+    const E = $("#ed"), nm = (d.author || []).map(p => p.literal || [p.family, p.given].filter(Boolean).join(", ")).join("\n");
+    const F = [["title", "Title", d.title], ["author", "Authors (one per line: Family, Given)", nm, 1], ["year", "Year", D.year(d) === "n.d." ? "" : D.year(d)], ["container-title", "Journal, book or website", d["container-title"]],
+      ["volume", "Volume", d.volume], ["issue", "Issue", d.issue], ["page", "Pages", d.page], ["publisher", "Publisher", d.publisher], ["DOI", "DOI", d.DOI], ["URL", "URL", d.URL]];
+    E.innerHTML = `<h3>Reference details (saved in your PolyCite library)</h3>` + F.map(([k, l, v, m]) => `<label class="l">${l}</label>` + (m ? `<textarea data-k="${k}" rows="4" style="width:100%">${esc(v || "")}</textarea>` : `<input type="text" data-k="${k}" value="${esc(v || "")}" style="width:100%">`)).join("") +
+      `<div class="bar" style="padding:12px 0 0"><button class="btn pri" id="rsave">Save and update the document</button><button class="btn" id="rback">Back</button></div>`;
+    $("#rback").onclick = editor;
+    $("#rsave").onclick = () => D.busy(async () => {
+      const it = {}; for (const k in d) if (k !== "_meta" && k !== "id") it[k] = d[k];
+      E.querySelectorAll("[data-k]").forEach(i => { const k = i.dataset.k, v = i.value.trim();
+        if (k === "author") { if (v) it.author = v.split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => x.includes(",") ? { family: x.split(",")[0].trim(), given: x.split(",").slice(1).join(",").trim() } : { literal: x }); else delete it.author; }
+        else if (k === "year") { if (v) it.issued = { "date-parts": [[+v || v]] }; else delete it.issued; } else if (v) it[k] = v; else delete it[k]; });
+      await D.api("/api/items/" + id, { item: it }, "PUT");
+      await loadLib(); S.st = await D.send({ action: "refresh" }); status(); list(); choose(S.cur); D.toast("Reference updated everywhere it is cited.");
+    });
+  }
+  async function loadLib() { const j = await D.api("/api/state"); S.lib = new Map(j.items.filter(d => !(d._meta && d._meta.deleted)).map(d => [String(d.id), d])); }
+  D.ready(async () => {
+    S.st = await D.state(); if (S.st.error) throw new Error(S.st.error);
+    $("#styleName").textContent = S.st.styleTitle ? "Style: " + S.st.styleTitle : "";
+    await loadLib(); status();
+    const first = S.st.selCid || ((S.st.list || [])[0] || {}).cid || null;
+    choose(first);
+    $("#clist").addEventListener("click", e => { const c = e.target.closest(".ci"); if (c) choose(c.dataset.cid); });
+    $("#ed").addEventListener("click", e => {
+      const t = e.target, c = S.c; if (!c) return;
+      if (t.dataset.rm !== undefined) { read(); c.items.splice(+t.dataset.rm, 1); editor(); if (!c.items.length) D.toast("No references left: Save deletes the citation.", false, 4000); }
+      if (t.dataset.up !== undefined) { read(); const k = +t.dataset.up; [c.items[k - 1], c.items[k]] = [c.items[k], c.items[k - 1]]; editor(); }
+      if (t.dataset.det !== undefined) refDetails(String(c.items[+t.dataset.det].id));
+      const h = t.closest("[data-add]"); if (h) { read(); c.items.push({ id: String(h.dataset.add) }); editor(); D.toast("Reference added. Click Save changes.", false, 2500); }
+      if (t.id === "save") save();
+      if (t.id === "del") act({ action: "delete", cid: S.cur }, "Citation deleted; the reference list is updated.");
+      if (t.id === "goto") D.busy(() => D.send({ action: "goto", cid: S.cur }));
+    });
+    $("#upd").onclick = () => act({ action: "refresh" }, "Citations and the reference list are up to date.");
+    $("#close").onclick = () => D.send({ action: "close" });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") D.send({ action: "close" }); });
+  });
+})();
+</script>
+</body></html>

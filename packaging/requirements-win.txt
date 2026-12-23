@@ -1,0 +1,25 @@
+# Everything the Windows build installs into the bundled Python (the full list: pip cannot work out Windows-only
+# dependencies when it runs on Linux, so nothing is left to dependency resolution).
+flask==3.1.3
+werkzeug==3.1.9
+jinja2
+markupsafe
+itsdangerous
+click
+colorama
+blinker
+pywebview==6.2.1
+proxy_tools
+bottle
+typing_extensions
+pythonnet
+clr_loader
+cffi
+pycparser
+pypdf
+certifi
+cryptography
+fpdf2==2.9.0
+Pillow
+defusedxml
+fonttools

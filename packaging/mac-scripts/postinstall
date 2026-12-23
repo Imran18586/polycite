@@ -1,0 +1,15 @@
+#!/bin/sh
+# pkgbuild supplies the target volume as $3. Retire only the known beta bundle.
+set -eu
+apps="$3/Applications"
+old="$apps/PolyCite Beta.app"
+new="$apps/PolyCite.app"
+if [ -d "$old" ] && [ ! -L "$old" ] && [ -x "$new/Contents/MacOS/PolyCite" ]; then
+    id=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$old/Contents/Info.plist" 2>/dev/null || true)
+    if [ "$id" = com.acpublishers.polycite ] && [ -x "$old/Contents/MacOS/PolyCite Beta" ]; then
+        # Keep the retired bundle recoverable outside Applications until temporary files are cleaned.
+        backup=$(/usr/bin/mktemp -d "$3/private/var/tmp/PolyCite-retired.XXXXXXXX")
+        /bin/mv "$old" "$backup/PolyCite-Beta.disabled"
+    fi
+fi
+exit 0

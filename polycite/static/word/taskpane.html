@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PolyCite</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<script src="/vendor/citeproc.js"></script>
+<script src="core.js?v=20261109a"></script>
+<style>
+:root{--navy:#16226A;--blue:#1F5BD1;--gold:#E39B2D;--ink:#18212F;--mute:#5A6678;--line:#D9DFE8;--soft:#F3F6FA;--ok:#0F7B5F;--warn:#9A5B00;--bad:#B3261E}
+*{box-sizing:border-box}html,body{margin:0;background:#fff;color:var(--ink);font:13px/1.45 "Segoe UI",-apple-system,BlinkMacSystemFont,Arial,sans-serif}
+header{background:var(--navy);color:#fff;padding:10px 12px 9px;border-bottom:3px solid var(--gold);display:flex;align-items:center;gap:8px}
+header b{font:700 16px Georgia,serif;letter-spacing:.2px}header span{opacity:.8;font-size:11.5px}
+main{padding:10px 12px 70px}
+h2{font:600 12px "Segoe UI",Arial;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:14px 0 6px}
+.stylebtn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;border:1px solid var(--line);background:var(--soft);border-radius:6px;padding:7px 9px;cursor:pointer;font:inherit;color:var(--ink);text-align:left}
+.stylebtn small{color:var(--blue);white-space:nowrap}
+input[type=text],input[type=search],select{width:100%;border:1px solid var(--line);border-radius:6px;padding:7px 9px;font:inherit;color:var(--ink);background:#fff}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.row{display:flex;gap:6px;align-items:center}.row>*{flex:1}
+.list{border:1px solid var(--line);border-radius:6px;max-height:300px;overflow:auto;margin-top:6px}
+.it{display:flex;gap:8px;padding:7px 9px;border-bottom:1px solid var(--line);cursor:pointer;align-items:flex-start}
+.it:last-child{border-bottom:0}.it:hover{background:var(--soft)}.it.on{background:#E8EFFC}
+.it input{margin-top:3px;flex:none}.it .t{font-weight:600;display:block}.it .m{color:var(--mute);font-size:12px;display:block}
+.empty{padding:14px;color:var(--mute);text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.chip{background:#E8EFFC;border-radius:12px;padding:2px 4px 2px 9px;font-size:12px;display:flex;align-items:center;gap:3px}
+.chip button{border:0;background:none;cursor:pointer;color:var(--mute);font-size:14px;line-height:1;padding:0 4px}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:6px;padding:7px 10px;font:600 12.5px "Segoe UI",Arial;cursor:pointer}
+.btn:hover{background:var(--soft)}.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}.btn.pri:hover{background:#174bb0}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#1b1300}.btn:disabled{opacity:.5;cursor:default}
+.btn.wide{width:100%;padding:9px 10px;font-size:13.5px}.btn.danger{color:var(--bad)}
+.card{border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-top:8px;background:#fff}
+.card.sel{border-color:var(--blue);box-shadow:0 0 0 2px #E8EFFC}
+.ci{border-bottom:1px solid var(--line);padding:6px 0}.ci:last-of-type{border-bottom:0}
+.ci .r{display:flex;justify-content:space-between;gap:6px}.ci .r b{font-weight:600}
+.ci .x{border:0;background:none;color:var(--bad);cursor:pointer;font-size:12px}
+.mini{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px;margin-top:4px}.mini input{padding:5px 7px;font-size:12px}
+.status{font-size:12px;color:var(--mute);margin-top:6px}.status.ok{color:var(--ok)}.status.warn{color:var(--warn)}.status.bad{color:var(--bad)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+details{margin-top:8px}summary{cursor:pointer;color:var(--blue);font-weight:600;font-size:12.5px}
+label.chk{display:flex;gap:7px;align-items:center;margin-top:6px;cursor:pointer}label.chk input{margin:0}
+.note{background:#FBF1DE;border-radius:6px;padding:8px 10px;font-size:12px;margin-top:8px}.note.ok{background:#E3F4F1}.note.bad{background:#FCE8E6}
+.lbl{display:block;font-size:11.5px;color:var(--mute);margin:6px 0 3px}
+.preview{background:var(--soft);border-radius:6px;padding:7px 9px;margin-top:6px;font-family:"Times New Roman",Georgia,serif;font-size:13.5px}
+.overlay{position:fixed;inset:0;background:#fff;z-index:5;display:none;flex-direction:column}.overlay.show{display:flex}
+.overlay .hd{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
+.overlay .bd{padding:8px 12px;overflow:auto;flex:1}
+.st{padding:7px 8px;border-bottom:1px solid var(--line);cursor:pointer}.st:hover{background:var(--soft)}.st small{color:var(--mute);display:block}
+.st.cur{background:#E8EFFC}
+.toast{position:fixed;left:10px;right:10px;bottom:10px;background:var(--navy);color:#fff;border-radius:8px;padding:9px 12px;font-size:12.5px;display:none;z-index:9}
+.toast.show{display:block}.toast.bad{background:var(--bad)}
+.confirm{display:none}.confirm.show{display:block}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--soft);border-top:1px solid var(--line);padding:7px 12px;font-size:11.5px;color:var(--mute)}
+.busy{opacity:.55;pointer-events:none}
+.fmtbar{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:6px;margin-top:6px}
+.fmtbar label{font-size:11.5px;color:var(--mute);display:block;margin-bottom:3px}
+.clist{border:1px solid var(--line);border-radius:6px;margin-top:6px;max-height:260px;overflow:auto}
+.cr{display:flex;gap:6px;align-items:flex-start;padding:6px 8px;border-bottom:1px solid var(--line)}.cr:last-child{border-bottom:0}
+.cr .n{flex:none;width:20px;color:var(--mute);font-size:11.5px;padding-top:1px}.cr .tx{flex:1;min-width:0;font-family:"Times New Roman",Georgia,serif;font-size:13px;word-break:break-word}
+.cr .tx small{display:block;font:11px "Segoe UI",Arial;color:var(--mute)}.cr .ac{flex:none;display:flex;gap:2px}
+.lnk{border:0;background:none;color:var(--blue);cursor:pointer;font:600 11.5px "Segoe UI",Arial;padding:2px 4px}.lnk.red{color:var(--bad)}
+textarea{width:100%;border:1px solid var(--line);border-radius:6px;padding:7px 9px;font:inherit;color:var(--ink)}
+.olr{padding:7px 9px;border-bottom:1px solid var(--line)}.olr:last-child{border-bottom:0}.olr .t{font-weight:600;display:block;line-height:1.35}.olr .m{color:var(--mute);font-size:12px;display:block}
+.olr .a{display:flex;gap:6px;margin-top:4px;align-items:center}.olr .a .tag{font-size:11px;color:var(--ok)}
+.switch{display:flex;gap:7px;align-items:flex-start;margin-top:8px;cursor:pointer;font-size:12.5px}.switch input{margin-top:3px}
+</style></head><body>
+<header><b>PolyCite</b><span>Cite while you write</span></header>
+<main id="main">
+  <div id="offline" class="note bad" style="display:none"></div>
+
+  <h2>Citation style</h2>
+  <button class="stylebtn" id="styleBtn" type="button"><span id="styleName">Loading…</span><small>Change</small></button>
+  <div class="fmtbar">
+    <div><label for="fFont">Font</label><select id="fFont"><option value="">Same as my text</option><option>Times New Roman</option><option>Arial</option><option>Calibri</option><option>Cambria</option><option>Georgia</option><option>Garamond</option><option>Book Antiqua</option><option>Palatino Linotype</option><option>Century Schoolbook</option><option>Helvetica</option><option>Verdana</option><option>Tahoma</option><option>Aptos</option><option value="*">Other font…</option></select></div>
+    <div><label for="fSize">Size</label><select id="fSize"><option value="0">Same as text</option><option>8</option><option>9</option><option>10</option><option>10.5</option><option>11</option><option>12</option><option>13</option><option>14</option><option>16</option></select></div>
+  </div>
+  <div class="row" id="fFontOtherRow" style="display:none;margin-top:5px"><input type="text" id="fFontOther" placeholder="Font name exactly as in Word, e.g. Bookman Old Style"><button class="btn" id="fFontOtherOk" style="flex:none">Use</button></div>
+  <div class="status" id="fmtNote" style="margin-top:4px">Used for all citations and the reference list in this document.</div>
+
+  <div id="selCard" class="card sel" style="display:none"></div>
+
+  <h2>Insert a citation</h2>
+  <div class="row"><input type="search" id="q" placeholder="Search author, title, year, DOI or tag" autocomplete="off"></div>
+  <div class="row" style="margin-top:6px"><select id="folder" aria-label="Folder"><option value="">All references</option></select>
+    <select id="sort" aria-label="Sort" style="flex:.7"><option value="author">Author</option><option value="year">Newest</option><option value="added">Recently added</option></select></div>
+  <div class="list" id="list" role="listbox" aria-multiselectable="true"></div>
+  <div class="chips" id="chips"></div>
+  <div class="grid2" style="margin-top:8px;grid-template-columns:.8fr 1.2fr">
+    <input type="text" id="page" placeholder="Page(s)" aria-label="Pages" title="Page or pages, e.g. 45 or 12–14">
+    <select id="form" aria-label="Citation form">
+      <option value="">Standard (Smith, 2020)</option>
+      <option value="composite">Narrative: Smith (2020)</option>
+      <option value="suppress-author">Year only (2020)</option>
+    </select>
+  </div>
+  <label class="chk" id="noteWrap" style="display:none"><input type="checkbox" id="asNote" checked> Put the citation in a footnote</label>
+  <div class="preview" id="preview" style="display:none"></div>
+  <button class="btn pri wide" id="insertBtn" style="margin-top:8px" disabled>Insert citation</button>
+
+  <details id="addBox"><summary>Not in your library? Find &amp; add a reference</summary>
+    <div class="row" style="margin-top:6px"><input type="search" id="olq" placeholder="Topic, title, author — or a DOI, ISBN, PubMed ID"><button class="btn" id="olBtn" style="flex:none">Find</button></div>
+    <div class="list" id="olList" style="display:none;max-height:260px"></div>
+    <div class="status" id="olInfo" style="display:none"></div>
+    <p class="status">Searches Semantic Scholar, OpenAlex and Crossref; a DOI, ISBN or PubMed ID is fetched exactly. <b>Add &amp; cite</b> adds the paper to your library and cites it here.</p>
+  </details>
+
+  <h2>This document</h2>
+  <div class="status" id="docStatus">–</div>
+  <div class="grid2" style="margin-top:6px">
+    <button class="btn gold" id="updBtn">Update references</button>
+    <button class="btn" id="bibHere" title="Move the reference list to the cursor">Reference list here</button>
+  </div>
+  <label class="switch"><input type="checkbox" id="autoBox" checked><span>Update automatically: when you delete, paste or move a citation, the reference list follows straight away.</span></label>
+  <details id="citeBox" open><summary id="citeSum">Citations in this document</summary>
+    <div class="clist" id="clist"><div class="empty">No citations yet.</div></div>
+    <p class="status">Click <b>Edit</b> to change pages, references, the citation form or its wording. You can also type over a citation or a reference directly in Word: PolyCite keeps your wording.</p>
+  </details>
+  <div class="note" id="bibNote" style="display:none">The reference list was changed in Word in a way PolyCite cannot match to your citations (for example, text added between references), so it is kept exactly as typed and is not updated.
+    <button class="btn" id="bibRebuild" style="margin-top:6px;width:100%">Rebuild the reference list</button></div>
+  <details id="fmtBox"><summary>More formatting: spacing, indent, heading, Word style</summary>
+    <div class="grid2" style="margin-top:6px">
+      <div><label class="lbl" for="fPStyle">Word style of the list</label><select id="fPStyle"><option value="">Normal</option><option value="Bibliography">Bibliography</option><option value="*">Other style…</option></select></div>
+      <div><label class="lbl" for="fSpacing">Line spacing of the list</label><select id="fSpacing"><option value="0">Same as document</option><option value="12">Single</option><option value="18">1.5 lines</option><option value="24">Double</option></select></div>
+      <div><label class="lbl" for="fAfter">Space after each reference</label><select id="fAfter"><option value="-1">Same as document</option><option value="0">None</option><option value="6">6 pt</option><option value="12">12 pt</option></select></div>
+      <div><label class="lbl" for="fHang">Hanging indent</label><select id="fHang"><option value="style">As the style says</option><option value="always">Always</option><option value="never">Never</option></select></div>
+    </div>
+    <input type="text" id="fPStyleOther" placeholder="Name of a style in your document, e.g. References" style="display:none;margin-top:5px">
+    <div class="status" id="fPStyleNote" style="margin-top:3px">Choose Normal, Bibliography, or a style of your own document.</div>
+    <label class="lbl" for="fHead" style="margin-top:6px">Heading of the list</label>
+    <div class="grid2"><input type="text" id="bibTitle" placeholder="References" aria-label="Heading text">
+      <select id="fHead"><option value="Heading1">Heading 1</option><option value="Heading2">Heading 2</option><option value="bold">Bold text</option><option value="none">No heading</option></select></div>
+    <label class="chk"><input type="checkbox" id="lockBox"> Lock citations and the list (edit only from PolyCite)</label>
+    <button class="btn pri" id="fmtApply" style="margin-top:8px;width:100%">Apply to this document</button>
+    <label class="chk"><input type="checkbox" id="headFontBox" checked> Use the font above for the heading too</label>
+    <p class="status">The list is added at the end of the document the first time you cite. Use <b>Reference list here</b> to move it.</p>
+  </details>
+  <details><summary>Finish the document</summary>
+    <p class="status">Before you submit to a journal you can turn citations and the reference list into ordinary text. <b>Save a copy first</b>: after this, PolyCite can no longer update the document.</p>
+    <button class="btn danger" id="unlinkAsk" style="margin-top:6px">Convert to plain text…</button>
+    <div class="confirm note" id="unlinkConfirm">Convert all citations and the reference list to plain text?
+      <div class="grid2" style="margin-top:6px"><button class="btn danger" id="unlinkYes">Convert</button><button class="btn" id="unlinkNo">Cancel</button></div></div>
+  </details>
+</main>
+<footer>Keep PolyCite open while you write. <a href="#" id="reload">Reload library</a><span id="build" style="float:right"></span></footer>
+
+<div class="overlay" id="stylePanel" role="dialog" aria-label="Choose a citation style">
+  <div class="hd"><input type="search" id="sq" placeholder="Search 10,000+ styles: APA, Harvard, IEEE, journal…"><button class="btn" id="sClose">Close</button></div>
+  <div class="bd" id="sList"></div>
+</div>
+<div class="overlay" id="citePanel" role="dialog" aria-label="Edit citation">
+  <div class="hd"><b style="flex:1">Edit citation</b><button class="btn" id="cClose">Cancel</button></div>
+  <div class="bd" id="cBody"></div>
+</div>
+<div class="overlay" id="refPanel" role="dialog" aria-label="Edit reference">
+  <div class="hd"><b style="flex:1">Edit reference</b><button class="btn" id="rClose">Cancel</button></div>
+  <div class="bd" id="rBody"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="pane.js?v=20261109a"></script>
+</body></html>

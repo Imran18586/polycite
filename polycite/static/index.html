@@ -1,0 +1,1680 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PolyCite 1.0.0</title>
+<style>
+:root{
+  --brand:#16226A; --brand-2:#1F3A93; --gold:#E39B2D; --action:#1F5FD0;
+  --accent:#0F8A7E; --accent-soft:#E3F4F1; --warn:#B7791F; --warn-soft:#FBF1DE; --bad:#B4414F; --bad-soft:#F8E6E8;
+  --bg:#E9EDF3; --surface:#FFFFFF; --surface-2:#F5F7FA; --ribbon:#F7F8FB; --line:#D6DDE7; --line-strong:#BCC6D4;
+  --text:#18212F; --text-2:#4D5B70; --text-3:#7A8699; --sel:#DCE7FB; --sel-strong:#C5D8FA;
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --font-display:Georgia,Cambria,"Times New Roman",serif;
+  --shadow-win:0 12px 40px rgba(16,30,60,.28),0 2px 6px rgba(16,30,60,.15); color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --brand:#1A2A6E; --brand-2:#24408F; --action:#3B7BEA; --accent:#3CC3B2; --accent-soft:#12332F; --warn:#E3AE55; --warn-soft:#3A2D14;
+  --bad:#E57C88; --bad-soft:#3A1E23; --bg:#0C111A; --surface:#161E2B; --surface-2:#1B2433; --ribbon:#131A26; --line:#273245;
+  --line-strong:#34425A; --text:#E7ECF3; --text-2:#AAB6C7; --text-3:#7D8AA0; --sel:#22365C; --sel-strong:#2B4475; color-scheme:dark}}
+:root[data-theme="dark"]{--brand:#1A2A6E; --brand-2:#24408F; --action:#3B7BEA; --accent:#3CC3B2; --accent-soft:#12332F; --warn:#E3AE55;
+  --warn-soft:#3A2D14; --bad:#E57C88; --bad-soft:#3A1E23; --bg:#0C111A; --surface:#161E2B; --surface-2:#1B2433; --ribbon:#131A26;
+  --line:#273245; --line-strong:#34425A; --text:#E7ECF3; --text-2:#AAB6C7; --text-3:#7D8AA0; --sel:#22365C; --sel-strong:#2B4475; color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font:14px/1.45 var(--font);display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--action);outline-offset:1px}
+h1,h2,h3,h4{font-family:var(--font-display);margin:0}p{margin:0}
+.muted{color:var(--text-2)}.small{font-size:12.5px}
+/* title bar */
+.titlebar{flex:none;display:flex;align-items:center;gap:14px;height:46px;padding:0 14px;background:linear-gradient(90deg,var(--brand),var(--brand-2));color:#fff;border-bottom:3px solid var(--gold)}
+.logo{display:flex;align-items:center;gap:9px;font:700 21px/1 var(--font-display)}.logo svg{width:26px;height:26px}
+.titlebar .sub{font-size:13px;opacity:.8}.titlebar .sp{flex:1}
+.titlebar .pill{font-size:12.5px;opacity:.9;max-width:380px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbtn{height:30px;padding:0 10px;border-radius:6px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.tbtn:hover{background:rgba(255,255,255,.12)}.tbtn svg{width:15px;height:15px}
+/* ribbon */
+.ribbon{flex:none;display:flex;flex-wrap:wrap;align-items:stretch;row-gap:2px;background:var(--ribbon);border-bottom:1px solid var(--line);padding:6px 6px 0;overflow:hidden}
+.grp{display:flex;flex-direction:column;padding:0 8px;border-right:1px solid var(--line);flex:none}.grp:last-child{border-right:0}
+.grp .btns{display:flex;gap:3px;align-items:flex-start;flex:1}
+.grp .cap{font-size:11px;color:var(--text-3);text-align:center;padding:3px 0 4px}
+.rb{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:60px;max-width:96px;padding:5px 6px;border:1px solid transparent;border-radius:6px;background:none;cursor:pointer;font-size:12px;line-height:1.2;text-align:center;color:var(--text)}
+.rb svg{width:22px;height:22px;flex:none;color:var(--brand-2)}
+:root[data-theme="dark"] .rb svg,:root[data-theme="dark"] .sb svg{color:#8FB0F0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rb svg,:root:not([data-theme="light"]) .sb svg{color:#8FB0F0}}
+.rb:hover:not(:disabled){background:var(--surface);border-color:var(--line)}.rb:disabled{opacity:.38;cursor:default}
+.rb.go svg{color:var(--accent)!important}
+.stackbtns{display:flex;flex-direction:column;gap:3px;justify-content:center}
+.sb{display:flex;align-items:center;gap:6px;height:24px;padding:0 8px;border:1px solid transparent;border-radius:5px;background:none;cursor:pointer;font-size:12px;white-space:nowrap;color:var(--text)}
+.sb:hover:not(:disabled){background:var(--surface);border-color:var(--line)}.sb:disabled{opacity:.38;cursor:default}
+.sb svg{width:15px;height:15px;color:var(--brand-2)}
+.stylebtn{display:flex;align-items:center;gap:6px;height:26px;max-width:230px;padding:0 8px;border:1px solid var(--line-strong);border-radius:5px;background:var(--surface);font-size:12.5px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stylebtn span{overflow:hidden;text-overflow:ellipsis}
+/* workspace */
+.work{flex:1;display:grid;grid-template-columns:230px minmax(0,1fr) min(var(--paneW,380px),calc(100vw - 465px));min-height:0;position:relative}
+.split{position:absolute;top:0;bottom:0;width:8px;margin-left:-4px;cursor:col-resize;z-index:5}.split:hover,.split.on{background:linear-gradient(90deg,transparent 3px,var(--action) 3px,var(--action) 5px,transparent 5px)}
+.nav{background:var(--ribbon);border-right:1px solid var(--line);overflow:auto;padding:8px 6px 20px;user-select:none}
+.nav h5{margin:12px 8px 4px;font:600 11px var(--font);text-transform:uppercase;letter-spacing:.05em;color:var(--text-3);display:flex;justify-content:space-between;align-items:center}
+.nav h5 button{border:0;background:none;color:var(--text-3);cursor:pointer;font-size:16px;line-height:1;padding:0 4px;border-radius:4px}
+.nav h5 button:hover{background:var(--surface);color:var(--text)}
+.ni{display:flex;align-items:center;gap:7px;padding:4px 8px;border-radius:6px;cursor:pointer;font-size:13.5px;color:var(--text);border:1px solid transparent;white-space:nowrap}
+.ni:hover{background:var(--surface)}
+.ni[aria-current="true"]{background:var(--sel);border-color:var(--sel-strong);font-weight:600}
+.ni svg{width:16px;height:16px;flex:none;color:var(--text-2)}
+.ni .cnt{margin-left:auto;font-size:11.5px;color:var(--text-3);font-weight:400}
+.ni .lbl{overflow:hidden;text-overflow:ellipsis}
+.ni.drop{background:var(--accent-soft);border-color:var(--accent)}
+.ni .tw{width:14px;flex:none;text-align:center;color:var(--text-3);font-size:10px}
+.tagcloud{display:flex;flex-wrap:wrap;gap:4px;padding:4px 8px}
+.tg{font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);cursor:pointer}
+.tg[aria-pressed="true"]{background:var(--action);border-color:var(--action);color:#fff}
+.center{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--surface)}
+.listbar{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line)}
+.listbar b{font:700 15px var(--font-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40%}
+.search{flex:1;display:flex;align-items:center;gap:6px;height:32px;border:1px solid var(--line-strong);border-radius:7px;padding:0 9px;background:var(--surface);min-width:120px}
+.search svg{width:15px;height:15px;color:var(--text-3);flex:none}
+.search input{border:0;outline:0;background:none;flex:1;min-width:0;height:28px}
+.listbar .cnt{font-size:12.5px;color:var(--text-2);white-space:nowrap}
+.thead{display:grid;border-bottom:1px solid var(--line);background:var(--surface-2);font-size:12.5px;color:var(--text-2);font-weight:600;user-select:none;overflow:hidden;flex:none}
+.thead>div{position:relative}.thead .rz{position:absolute;top:0;right:-1px;bottom:0;width:7px;cursor:col-resize;z-index:2}.thead .rz:hover{background:var(--action);opacity:.5}
+.thead .hsort{display:flex;gap:2px;align-items:center;cursor:default;padding:3px 6px}.thead .hs{border:0;background:none;font:inherit;color:var(--text-2);cursor:pointer;padding:2px 6px;border-radius:4px}.thead .hs:hover{background:var(--surface)}.thead .hs.on{color:var(--text)}
+.thead div{padding:6px 8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-right:1px solid var(--line)}
+.thead div:last-child{border-right:0}.thead div:hover{background:var(--surface)}
+.rows{flex:1;overflow:auto;scrollbar-gutter:stable;overflow-anchor:none;position:relative;outline:none}
+.row{display:grid;position:absolute;left:0;height:32px;align-items:center;border-bottom:1px solid var(--line);font-size:13.5px;cursor:default}
+.row div{padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row:hover{background:var(--surface-2)}
+.row.sel{background:var(--sel)}.row.sel:focus-within,.rows:focus .row.sel{background:var(--sel-strong)}
+.row .ic{display:flex;gap:3px;align-items:center;justify-content:center;color:var(--text-3)}
+.row .ic svg{width:15px;height:15px}
+.row .star{cursor:pointer;color:var(--line-strong);text-align:center}.row .star.on{color:var(--gold)}
+.row .ttl{font-weight:550}
+.row .two{display:flex;flex-direction:column;justify-content:center;gap:2px;line-height:1.3;padding:0 8px}.row .two>div{padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row .two .meta{font-size:12.5px;color:var(--text-2)}.row .two .src{font-style:italic}
+.olbar{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px;align-items:start}.olbar textarea.grow1{height:34px;min-height:34px;resize:none;padding:7px 9px;line-height:1.35;overflow:auto}.olbar .in,.olbar .btn{height:34px}
+.olres{margin-top:10px;border:1px solid var(--line);border-radius:8px;overflow:auto;flex:1;min-height:0}
+.olr{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;padding:9px 10px;border-bottom:1px solid var(--line);align-items:start}.olr:last-child{border-bottom:0}
+.olr:hover{background:var(--surface-2)}.olr .t{font-weight:600;line-height:1.35}.olr .m{font-size:12.5px;color:var(--text-2);margin-top:2px}.olr .v{font-size:12.5px;color:var(--text-2);font-style:italic}
+.olr .bd{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}.olr .bd span,.olr .bd a{font-size:11.5px;border-radius:10px;padding:1px 8px;background:var(--surface-2);color:var(--text-2);text-decoration:none}
+.olr .bd a{color:var(--action);cursor:pointer}.olr .bd .lib{background:var(--ok-soft,#E3F4F1);color:var(--ok,#0F7B5F)}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--text-3);padding:20px}
+.empty b{display:block;font:700 18px var(--font-display);color:var(--text-2);margin-bottom:6px}
+.empty .btn{margin-top:12px}
+/* item pane */
+.pane{border-left:1px solid var(--line);background:var(--ribbon);display:flex;flex-direction:column;min-height:0}
+.ptabs{display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line)}
+.ptabs button{border:1px solid transparent;border-bottom:0;background:none;padding:6px 11px;border-radius:6px 6px 0 0;cursor:pointer;font-size:13px;color:var(--text-2)}
+.ptabs button[aria-selected="true"]{background:var(--surface);border-color:var(--line);color:var(--text);font-weight:600;margin-bottom:-1px}
+.pbody{flex:1;overflow:auto;padding:12px;background:var(--surface)}
+.fld{display:grid;grid-template-columns:104px 1fr;gap:6px 8px;align-items:start;margin-bottom:7px}
+.fld>label{font-size:12.5px;color:var(--text-2);padding-top:6px;text-align:right}
+.fld input,.fld select,.fld textarea,.in{width:100%;min-width:0;height:30px;padding:0 8px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface)}
+.fld textarea,textarea.in{height:auto;min-height:70px;padding:6px 8px;resize:vertical;line-height:1.45}
+.fld input:hover,.fld textarea:hover{border-color:var(--text-3)}
+.namerow{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 78px 24px;gap:4px;margin-bottom:4px}
+.namerow.lit{grid-template-columns:minmax(0,1fr) 78px 24px}
+.namerow select{font-size:11.5px!important;padding:0 2px!important;color:var(--text-2)}
+.fld.wide{grid-template-columns:1fr}.fld.wide>label{text-align:left;padding-top:0;display:flex;justify-content:space-between}
+.fld textarea.grow{min-height:30px;height:30px;resize:none;overflow:hidden;padding:5px 8px}
+.namerow select,.namerow input{height:28px;padding:0 6px;border:1px solid var(--line-strong);border-radius:5px;background:var(--surface);min-width:0;font-size:13px}
+.icon-x{border:0;background:none;color:var(--text-3);cursor:pointer;font-size:15px;width:24px;height:26px;border-radius:4px}
+.icon-x:hover{color:var(--bad);background:var(--bad-soft)}
+.linkbtn{border:0;background:none;color:var(--action);cursor:pointer;padding:2px 0;font-size:12.5px}
+.linkbtn:hover{text-decoration:underline}
+#notice{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:900;width:min(620px,calc(100vw - 32px))}
+#notice .nt{display:flex;align-items:center;gap:12px;background:#16226A;color:#fff;border-radius:9px;padding:11px 14px;box-shadow:0 8px 24px rgba(10,20,60,.25);font-size:13.5px}
+#notice .nt.bad{background:#8C1D18}#notice .nt span{flex:1}
+#notice .nt button{border:1px solid rgba(255,255,255,.55);background:none;color:#fff;border-radius:6px;padding:5px 10px;cursor:pointer;font:600 12.5px var(--font,inherit)}
+#notice .nt button:hover{background:rgba(255,255,255,.12)}#notice .nt .x{border:0;font-size:16px;padding:0 4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:30px;padding:0 12px;border-radius:6px;border:1px solid var(--line-strong);background:var(--surface);cursor:pointer;font-weight:550;font-size:13px;white-space:nowrap;color:var(--text)}
+.btn:hover:not(:disabled){border-color:var(--text-3)}.btn.primary{background:var(--action);border-color:var(--action);color:#fff}
+.btn.danger{color:var(--bad)}.btn:disabled{opacity:.45;cursor:default}.btn svg{width:15px;height:15px}
+.row2{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surface);margin-bottom:10px}
+.card h4{font:700 13.5px var(--font-display);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cite{font-size:13.5px;line-height:1.55;word-break:break-word}
+.cite .csl-entry{padding-left:2em;text-indent:-2em}
+.cite .csl-left-margin{float:left;padding-right:.6em}.cite .csl-right-inline{margin-left:2.2em}
+.note{padding:9px 12px;border-radius:7px;background:var(--surface-2);border:1px solid var(--line);font-size:13px;color:var(--text-2)}
+.note.warn{background:var(--warn-soft);border-color:transparent;color:var(--text)}.note.ok{background:var(--accent-soft);border-color:transparent;color:var(--text)}
+.note+.note{margin-top:8px}
+.file{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--line);border-radius:7px;margin-bottom:6px;background:var(--surface)}
+.file svg{width:18px;height:18px;color:var(--bad);flex:none}.file span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.noteitem{border:1px solid var(--line);border-radius:7px;padding:8px 10px;margin-bottom:8px;background:var(--surface);font-size:13px}
+.noteitem .meta{font-size:11.5px;color:var(--text-3);display:flex;justify-content:space-between;margin-bottom:4px}
+.noteitem .body{white-space:pre-wrap;word-break:break-word}
+.chip{display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 4px 0 9px;border-radius:12px;border:1px solid var(--line-strong);background:var(--surface-2);font-size:12.5px;margin:0 4px 4px 0}
+.chip button{border:0;background:none;cursor:pointer;color:var(--text-3);font-size:14px;padding:0 3px}
+.chip button:hover{color:var(--bad)}
+/* status bar */
+.status{flex:none;display:flex;align-items:center;gap:16px;height:26px;padding:0 12px;background:var(--ribbon);border-top:1px solid var(--line);font-size:12px;color:var(--text-2)}
+.status .sp{flex:1}.status .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:6px}
+.status .dot.warn{background:var(--warn)}
+/* floating windows */
+.win{position:fixed;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line-strong);border-radius:9px;box-shadow:var(--shadow-win);resize:both;overflow:hidden;min-width:380px;min-height:220px;max-width:98vw;max-height:94vh}
+.win.max{left:6px!important;top:6px!important;width:calc(100vw - 12px)!important;height:calc(100vh - 12px)!important;resize:none}
+.win-tb{flex:none;display:flex;align-items:center;gap:8px;height:36px;padding:0 6px 0 12px;background:linear-gradient(90deg,var(--brand),var(--brand-2));color:#fff;cursor:move;user-select:none}
+.win.inactive .win-tb{background:var(--surface-2);color:var(--text-2);border-bottom:1px solid var(--line)}
+.win-tb .wt{flex:1;font:700 14px var(--font-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.win-tb button{width:28px;height:26px;border:0;background:none;color:inherit;border-radius:5px;cursor:pointer;display:grid;place-items:center}
+.win-tb button:hover{background:rgba(255,255,255,.18)}.win-tb button.cl:hover{background:#C4314B;color:#fff}.win-tb svg{width:14px;height:14px}
+.win-tools{flex:none;display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid var(--line);background:var(--surface-2);flex-wrap:wrap}
+.win-body{flex:1;overflow:auto;padding:14px;min-height:0}
+.form{display:grid;grid-template-columns:170px 1fr;gap:10px 14px;align-items:center}
+.form>label{font-weight:600;font-size:13px}.form>label small{display:block;font-weight:400;color:var(--text-3);font-size:12px}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:6px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;padding:4px 10px;font-size:12.5px;cursor:pointer;color:var(--text-2)}
+.seg button+button{border-left:1px solid var(--line)}.seg button[aria-pressed="true"]{background:var(--brand-2);color:#fff}
+table.t{border-collapse:collapse;width:100%;font-size:13px}
+.t th,.t td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.t th{background:var(--surface-2);font-weight:620;color:var(--text-2);position:sticky;top:0;z-index:1}
+.t tr:hover td{background:var(--surface-2)}
+.ok-t{color:var(--accent);font-weight:620}.bad-t{color:var(--bad);font-weight:620}.warn-t{color:var(--warn);font-weight:620}
+.stylelist{border:1px solid var(--line);border-radius:7px;overflow:auto;background:var(--surface)}
+.st{padding:7px 10px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13.5px}
+.st:hover{background:var(--surface-2)}.st[aria-selected="true"]{background:var(--sel)}
+.st small{display:block;color:var(--text-3);font-size:11.5px}
+.kbd{font:12px ui-monospace,Consolas,monospace;background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+pre.ph{font:13px ui-monospace,Consolas,monospace;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:6px 0;white-space:pre-wrap}
+/* menus, toast, busy, drop */
+.ctx{position:fixed;z-index:3000;min-width:210px;background:var(--surface);border:1px solid var(--line-strong);border-radius:8px;box-shadow:var(--shadow-win);padding:4px;font-size:13px;max-height:80vh;overflow:auto}
+.ctx button{display:flex;width:100%;text-align:left;padding:6px 10px;border:0;background:none;border-radius:5px;cursor:pointer;gap:8px;color:var(--text)}
+.ctx button:hover{background:var(--surface-2)}.ctx button.danger{color:var(--bad)}.ctx hr{border:0;border-top:1px solid var(--line);margin:4px}
+.ctx .lbl{padding:4px 10px;font-size:11.5px;color:var(--text-3)}
+.toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%) translateY(16px);background:var(--text);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:13.5px;opacity:0;pointer-events:none;transition:all .18s;z-index:4000;max-width:90vw}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.busy{position:fixed;inset:0;z-index:3500;background:rgba(10,20,40,.35);display:grid;place-items:center}
+.busy div{background:var(--surface);padding:22px 28px;border-radius:12px;box-shadow:var(--shadow-win);text-align:center;min-width:300px}
+.busy b{font:700 17px var(--font-display);display:block;margin-bottom:10px}
+.bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:12px}.bar i{display:block;height:100%;width:35%;background:var(--action);animation:slide 1.2s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+.dropzone{position:fixed;inset:0;z-index:2500;background:rgba(31,95,208,.12);border:3px dashed var(--action);display:grid;place-items:center;font:700 22px var(--font-display);color:var(--action);pointer-events:none;text-align:center}
+.dropzone small{display:block;font:400 15px var(--font);margin-top:6px}
+/* PDF reader */
+.reader{display:grid;grid-template-columns:1fr 290px;height:100%;min-height:0}
+.pages{overflow:auto;background:#525659;padding:16px 0;position:relative}
+.page{position:relative;margin:0 auto 14px;box-shadow:0 2px 10px rgba(0,0,0,.4);background:#fff}
+.page canvas{display:block}
+.hl-layer{position:absolute;inset:0;pointer-events:none;z-index:2}
+.hl{position:absolute;mix-blend-mode:multiply;border-radius:2px;opacity:.55;pointer-events:auto;cursor:pointer}
+.hl.flash{outline:2px solid var(--action)}
+.textLayer{position:absolute;text-align:initial;inset:0;overflow:clip;opacity:1;line-height:1;-webkit-text-size-adjust:none;text-size-adjust:none;forced-color-adjust:none;transform-origin:0 0;z-index:3}
+.textLayer :is(span,br){color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0% 0%}
+.textLayer span.markedContent{top:0;height:0}
+.textLayer ::selection{background:rgba(0,90,255,.3)}
+.textLayer br::selection{background:transparent}
+.textLayer .endOfContent{display:block;position:absolute;inset:100% 0 0;z-index:0;cursor:default;user-select:none}
+.textLayer.selecting .endOfContent{top:0}
+.annside{border-left:1px solid var(--line);overflow:auto;background:var(--ribbon);padding:10px}
+.ann{border:1px solid var(--line);border-left:5px solid;border-radius:7px;padding:7px 9px;margin-bottom:8px;background:var(--surface);font-size:12.5px;cursor:pointer}
+.ann q{display:block;font-style:italic;color:var(--text)}.ann .c{color:var(--text-2);margin-top:4px;white-space:pre-wrap}
+.ann .m{display:flex;justify-content:space-between;color:var(--text-3);font-size:11.5px;margin-bottom:3px}
+.hlpop{position:fixed;z-index:3200;background:var(--surface);border:1px solid var(--line-strong);border-radius:8px;box-shadow:var(--shadow-win);padding:6px;display:flex;gap:5px;align-items:center}
+.release{font:700 10.5px var(--font);letter-spacing:.06em;background:#E39B2D;color:#fff;border-radius:4px;padding:2px 6px;margin-left:8px;vertical-align:3px}
+.tgs{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.tgs:empty{display:none}
+.tg{font-size:11px;background:color-mix(in srgb,var(--action) 12%,var(--surface));color:var(--action);border-radius:999px;padding:1px 7px;cursor:pointer;white-space:nowrap}
+.chipbtn{border:1px solid var(--line-strong);background:var(--surface);color:var(--text-2);border-radius:999px;padding:2px 9px;font-size:11.5px;cursor:pointer;min-height:22px}
+.chipbtn.on{background:var(--action);border-color:var(--action);color:#fff}
+.chipbtn.dotc{width:22px;padding:0;background:var(--c)}.chipbtn.dotc.on{outline:2px solid var(--action);outline-offset:1px;background:var(--c)}
+.annedit{position:fixed;z-index:3300;width:340px;background:var(--surface);border:1px solid var(--line-strong);border-radius:10px;box-shadow:var(--shadow-win);padding:12px}
+.annedit b{display:block;margin-bottom:6px;font:700 13.5px var(--font-display)}
+.pin{position:absolute;transform:translate(-50%,-50%);font-size:20px;cursor:pointer;pointer-events:auto;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4));z-index:4;line-height:1}
+.pin.flash{outline:2px solid var(--action);border-radius:4px}.pin.dim,.hl.dim{opacity:.15}
+.pages.placing .page{cursor:crosshair}.pages.placing .textLayer{pointer-events:none}
+.ann.flash{outline:2px solid var(--action)}.ann.pnote{background:color-mix(in srgb,#FFD43B 10%,var(--surface))}
+.textLayer span.hit{background:rgba(255,120,0,.12);outline:1.5px solid rgba(255,120,0,.75);border-radius:2px}.textLayer span.hit.now{background:rgba(255,100,0,.3);outline:2px solid #e8590c}
+.pgin{width:46px;text-align:center;padding:2px 4px;height:28px}.tsep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.btn.on{background:var(--action);color:#fff;border-color:var(--action)}
+.nblist{margin-top:4px}.nbref{margin-bottom:14px}.nbh{padding:6px 2px;border-bottom:1px solid var(--line);margin-bottom:6px;cursor:pointer;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nbh span{color:var(--text-2)}.ann.nnote .c{color:var(--text)}
+.wfold{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px;background:var(--surface)}
+.wpath{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left}
+.hlpop .sw{width:22px;height:22px;border-radius:50%;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line-strong);cursor:pointer}
+#bLibMenu{display:none}
+@media (max-width:1080px){.grp[data-g="Organise"] .sb>span,.grp[data-g="Cite"] .row2 .sb>span{display:none}.grp[data-g="Organise"] .sb,.grp[data-g="Cite"] .row2 .sb{padding:0 6px}}
+@media (max-width:1480px){#bLibMenu{display:flex}.libfull{display:none!important}}
+@media (max-width:1250px){.rb{min-width:44px!important;max-width:70px!important;padding:4px 2px!important}.stylebtn{max-width:128px!important}.grp{padding:0 3px!important}}
+@media (max-width:1560px){.rb{min-width:50px;max-width:84px;padding:4px 3px;font-size:11.5px}.grp{padding:0 5px}.sb{padding:0 5px}.stylebtn{max-width:170px}}
+@media (max-width:1250px){.work{grid-template-columns:190px minmax(0,1fr) min(var(--paneW,340px),calc(100vw - 420px))}.titlebar .sub{display:none}.grp .cap{display:none}.rb{min-width:50px;font-size:11.5px;padding:4px 4px}.grp{padding:0 5px}.fld{grid-template-columns:78px 1fr}}
+@media (max-width:1100px){.rb{max-width:80px}.rb svg{width:19px;height:19px}.sb{padding:0 5px}}
+@media (max-width:850px){.work{grid-template-columns:180px minmax(0,1fr)}.split{display:none}.pane{display:none}.work.showpane{grid-template-columns:0 minmax(0,1fr) 340px}.work.showpane .nav{display:none}.work.showpane .pane{display:flex}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+dialog.pcDialog{margin:auto;width:min(510px,94vw);border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);padding:24px;box-shadow:var(--shadow-win);overflow-wrap:anywhere;line-height:1.55}
+.pcDialog h2{font:700 23px var(--font-display);margin:0 0 14px}
+.pcDialog p{margin:10px 0}.pcDialog::backdrop{background:#09133588}
+.tbtn.pending{background:#ffda8a;color:#17254a;font-weight:700}
+.auditRow{border-bottom:1px solid var(--line);padding:12px 0}.auditRow button{text-align:left;margin-bottom:4px}
+@media(max-width:1560px){.titlebar .sub{display:none!important}}
+@media(max-width:1170px){#pill{display:none}}
+.status{white-space:nowrap}.status #stMsg{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1050px){.titlebar{gap:5px}.titlebar .tbtn{padding:0 7px;font-size:12px}}
+</style>
+</head>
+<body>
+<header class="titlebar">
+  <div class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 5h13a3 3 0 0 1 3 3v19H9a3 3 0 0 1-3-3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M22 8h2a2 2 0 0 1 2 2v17h-4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 11.5c0-1.4 1-2.5 2.4-2.5v1.6c-.6 0-.9.5-.9 1h.9v2.6H10zm4.6 0c0-1.4 1-2.5 2.4-2.5v1.6c-.6 0-.9.5-.9 1h.9v2.6h-2.4z" fill="#E39B2D"/><path d="M10 19h8M10 22h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>PolyCite<span class="release">1.0.0</span></div>
+  <span class="sub">References, citations and PDFs on your own computer</span>
+  <span class="sp"></span>
+  <span class="pill" id="pill"></span>
+  <button class="tbtn" id="saveLib" title="Save all edits or a ZIP copy (Ctrl / ⌘ + S saves edits)">Save</button>
+  <button class="tbtn" id="auditBtn">Check references</button>
+  <button class="tbtn" id="updatesBtn">Updates</button>
+  <button class="tbtn" id="themeBtn" title="Switch light or dark theme" aria-label="Switch theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  <button class="tbtn" id="helpBtn">Help</button>
+  <button class="tbtn" id="aboutBtn">About</button>
+  <button class="tbtn" id="quitBtn">Quit PolyCite</button>
+</header>
+<nav class="ribbon" id="ribbon" aria-label="Toolbar"></nav>
+<div class="work" id="work">
+  <aside class="nav" id="nav" aria-label="Library and folders"></aside>
+  <section class="center" aria-label="References">
+    <div class="listbar"><b id="listTitle">My Library</b>
+      <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/></svg><input id="q" type="search" placeholder="Search title, author, year, journal, tag, DOI…" aria-label="Search references"></label>
+      <select id="scope" class="in" style="width:auto;height:32px" title="Where to search" aria-label="Search scope"><option value="main">Main fields</option><option value="all">All fields + notes</option></select>
+      <span class="cnt" id="cnt"></span></div>
+    <div class="thead" id="thead"></div>
+    <div class="rows" id="rows" tabindex="0" aria-label="Reference list"></div>
+  </section>
+  <aside class="pane" id="pane" aria-label="Selected reference"></aside>
+</div>
+<footer class="status"><span id="stMsg"><span class="dot"></span>Ready</span><span class="sp"></span><button id="stWatch" class="linkbtn" style="margin-right:16px" title="Folders where PDFs you save are added to PolyCite automatically" onclick="openWatch()">Watch folders for PDFs</button><button id="stAuto" class="linkbtn" style="margin-right:16px" title="Reference files saved in your Downloads folder (for example from Google Scholar) are imported automatically"></button><span id="stStyle"></span></footer>
+<div id="notice" role="status" aria-live="polite"></div>
+<input type="file" id="fImport" accept=".ris,.bib,.bibtex,.xml,.json,.nbib,.enw,.txt" hidden multiple>
+<input type="file" id="fPdf" accept=".pdf,application/pdf" hidden multiple>
+<input type="file" id="fAttach" hidden multiple>
+<input type="file" id="fWord" accept=".docx" hidden>
+<input type="file" id="fRestore" accept=".zip" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/vendor/citeproc.js"></script>
+<script>
+"use strict";
+/* ================= helpers ================= */
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+function el(tag,attrs={},...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs||{})){if(v==null||v===false)continue;if(k==="class")e.className=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(k==="html")e.innerHTML=v;else if(k==="value")e.value=v;else e.setAttribute(k,v===true?"":v)}for(const k of kids.flat(Infinity)){if(k==null||k===false)continue;e.append(k.nodeType?k:document.createTextNode(k))}return e}
+const NS="http://www.w3.org/2000/svg";
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let toastT;function toast(m,ms=3600){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),ms)}
+function status(m,warn){$("#stMsg").title=m;$("#stMsg").replaceChildren(el("span",{class:"dot"+(warn?" warn":"")}),m)}
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fold=s=>String(s||"").normalize("NFKD").replace(/[̀-ͯ]/g,"").toLowerCase();
+const I={
+ doi:'<circle cx="11" cy="11" r="7"/><path d="m21 21-5-5M8 11h6M11 8v6"/>',
+ pdf:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h4"/>',
+ read:'<path d="M2 6c3-1.5 6-1.5 10 1v13c-4-2.5-7-2.5-10-1z"/><path d="M22 6c-3-1.5-6-1.5-10 1v13c4-2.5 7-2.5 10-1z"/>',
+ notebook:'<path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18M3 7h3M3 12h3M3 17h3M10 8h6M10 12h6"/>',
+ watch:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="2.2"/><path d="M7 13c1.4-2.3 3-3.3 5-3.3s3.6 1 5 3.3c-1.4 2.3-3 3.3-5 3.3S8.4 15.3 7 13z"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>', globe:'<circle cx="11" cy="11" r="7"/><path d="M4 11h14M11 4c2.2 2 3.2 4.5 3.2 7s-1 5-3.2 7c-2.2-2-3.2-4.5-3.2-7s1-5 3.2-7ZM21 21l-4.6-4.6"/>', paste:'<rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2M9 12h6M9 16h4"/>', imp:'<path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4M12 4v11m0 0-4-4m4 4 4-4"/>',
+ exp:'<path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4M12 15V4m0 0-4 4m4-4 4 4"/>',
+ folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+ newf:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13h6"/>',
+ dup:'<rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+ trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+ quote:'<path d="M6 17c-1.7 0-3-1.3-3-3 0-3 2-6 5-7l.6 1.2C7 9 6.2 10.3 6 11.5c.3-.1.6-.2 1-.2 1.6 0 2.8 1.2 2.8 2.8S8 17 6 17zm9 0c-1.7 0-3-1.3-3-3 0-3 2-6 5-7l.6 1.2c-1.6.8-2.4 2.1-2.6 3.3.3-.1.6-.2 1-.2 1.6 0 2.8 1.2 2.8 2.8S17 17 15 17z"/>',
+ list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', addin:'<path d="M4 4h10l4 4v12H4z"/><path d="M8 13h6M11 10v6"/><path d="M17 3v4M15 5h4"/>',restore:'<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/>',word:'<path d="M6 3h9l4 4v14H6z"/><path d="m8.5 11 1.2 6 1.6-4.5 1.6 4.5 1.2-6"/>',
+ copy:'<rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/>', ph:'<path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 2-2 3 1 1 2 1.5 2 3v2c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2c0 1.5 1 2 2 3-1 1-2 1.5-2 3v2c0 2-1 3-3 3"/>',
+ lib:'<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-.8 3 15.6-3.5.8z"/>', star:'<path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.3l1-6.2L3 9.7l6.2-.9z"/>',
+ unfiled:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="m9 11 6 5M15 11l-6 5"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', backup:'<path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 7v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5"/>',
+ open:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1H7l-4 9z"/><path d="M7 10h15l-3 9H3z"/>', clip:'<path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7"/>',
+ note:'<path d="M5 3h10l4 4v14H5z"/><path d="M8 10h8M8 14h8M8 18h5"/>', style:'<path d="M4 6h16M4 12h10M4 18h13"/><circle cx="19" cy="15" r="2.5"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+ merge:'<path d="M6 3v6a6 6 0 0 0 6 6h0a6 6 0 0 0 6-6V3M12 15v6"/>', manual:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'
+};
+const icon=(n,w)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${w?` width="${w}" height="${w}"`:""}>${I[n]}</svg>`;
+
+/* ================= state ================= */
+const S={items:new Map(),cols:[],types:{},view:{kind:"all",id:null},tags:new Set(),q:"",scope:"main",sel:new Set(),anchor:null,
+  sort:{key:"added",dir:-1},folder:"",style:"apa",locale:"",native:false,ptab:"info",open:{},version:""};
+const POPULAR=["apa","modern-language-association","chicago-author-date","chicago-notes-bibliography","harvard-cite-them-right","ieee","american-medical-association","nlm-citation-sequence","nature","american-chemical-society","elsevier-harvard","springer-basic-author-date","taylor-and-francis-chicago-author-date","american-sociological-association","american-political-science-association","oscola","apa-6th-edition"];
+async function api(path,opts={}){
+  const ctl=new AbortController();
+  const large=/^\/api\/(backup|restore|word\/|word_addin\/install|online\/add|updates|summary|export|import|pdf_import|files\/)/.test(path);
+  const seconds=large?600:/^\/api\/(lookup|online\/search|state|duplicates)/.test(path)?90:20;
+  const timeout=setTimeout(()=>ctl.abort(),seconds*1000);
+  try{
+    const r=await fetch(path,{...opts,signal:ctl.signal});
+    const j=await r.json();
+    if(!r.ok||j.error)throw new Error(j.error||("PolyCite returned an error ("+r.status+")."));
+    return j
+  }catch(e){
+    if(ctl.signal.aborted)throw Error("The library did not respond in time. Check whether changes were saved before retrying.");
+    throw e
+  }finally{clearTimeout(timeout)}
+}
+window.addEventListener("unhandledrejection",e=>{
+  if(e.reason?.message)toast(e.reason.message,6500);
+});
+const post=(p,b)=>api(p,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})});
+const put=(p,b)=>api(p,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})});
+const del=p=>api(p,{method:"DELETE"});
+async function busy(label,fn){
+  const details=el("div",{},el("b",{},label),el("div",{class:"bar"},el("i")));
+  const panel=el("div",{class:"busy",role:"status"},details);
+  document.body.append(panel);
+  const offer=setTimeout(()=>{
+    if(label.startsWith("Restoring ")){
+      details.append(el("p",{class:"small"},"Please wait while PolyCite replaces the library."));
+      return;
+    }
+    details.append(el("button",{class:"btn",style:"margin-top:14px",onclick:()=>{
+      panel.remove();status(label+"… The operation is still running.");
+    }},"Hide progress"));
+  },1500);
+  try{return await fn()}finally{clearTimeout(offer);panel.remove()}
+}
+
+async function reload(keepSel=true){
+  const j=await api("/api/state");
+  S.items=new Map(j.items.map(d=>[d.id,d]));S.cols=j.collections;S.types=j.types;S.folder=j.folder;S.version=j.version;
+  if(j.settings.style&&!S.styleLoaded)S.style=j.settings.style;if(j.settings.locale!=null)S.locale=j.settings.locale||"";
+  if(j.settings.recent_styles)S.recent=j.settings.recent_styles;
+  S.autoImport=j.settings.auto_import!==false;drawAuto();S.onlineWhere=j.settings.online_where==="both"?"all":(j.settings.online_where||"all");S.onlineKeys=j.settings.online_keys||{};
+  if(!keepSel)S.sel.clear();for(const i of [...S.sel])if(!S.items.has(i))S.sel.delete(i);
+  const itemCount=[...S.items.values()].filter(d=>!d._meta.deleted).length;
+  $("#pill").textContent=`${itemCount} reference${itemCount===1?"":"s"} · ${S.folder}`;
+  renderNav();renderList();renderPane();refreshRibbon();
+}
+
+/* ================= citation engine (citeproc-js + CSL styles) ================= */
+const CP={id:null,xml:null,locales:{},engine:null,index:null,note:false,bib:true,info:null};
+async function styleIndex(){if(!CP.index){const j=await api("/api/styles/index");CP.index=j.map(r=>({id:r[0],title:r[1],short:r[2],fmt:r[3],fields:r[4],parent:r[5],loc:r[6]}))}return CP.index}
+async function loadLocale(lang){if(CP.locales[lang])return;const r=await fetch("/api/locale/"+encodeURIComponent(lang));CP.locales[lang]=await r.text()}
+function cslItem(d){const o={};for(const[k,v]of Object.entries(d)){if(k!=="_meta")o[k]=v}o.id=String(d.id);return o}
+const SYS={retrieveLocale:l=>CP.locales[l]||CP.locales[(l||"").split("-")[0]]||CP.locales["en-US"],retrieveItem:id=>{const d=S.items.get(+id)||CP.extra&&CP.extra[id];return d?cslItem(d):{id,type:"document",title:"(missing reference)"}}};
+async function setStyle(id,save=true){
+  try{
+    const xml=await (await fetch("/api/style/"+encodeURIComponent(id))).text();
+    if(!/<style/.test(xml))throw new Error("style not found");
+    const def=(xml.match(/<style[^>]*default-locale="([^"]+)"/)||[])[1];
+    const lang=S.locale||def||"en-US";
+    await loadLocale("en-US");await loadLocale(lang);
+    const eng=new CSL.Engine(SYS,xml,lang,!!S.locale);
+    CP.id=id;CP.xml=xml;CP.engine=eng;CP.lang=lang;CP.note=eng.opt.xclass==="note";CP.bib=!!eng.bibliography;
+    const idx=await styleIndex();CP.info=idx.find(s=>s.id===id)||{title:id};
+    S.style=id;S.styleLoaded=true;
+    if(save){S.recent=[id,...(S.recent||[]).filter(x=>x!==id)].slice(0,8);post("/api/settings",{style:id,recent_styles:S.recent})}
+    refreshRibbon();renderPane();$("#stStyle").textContent="Citation style: "+CP.info.title;
+  }catch(e){toast("That style could not be loaded: "+e.message,5000)}
+}
+function freshEngine(){return new CSL.Engine(SYS,CP.xml,CP.lang,!!S.locale)}
+function citeHTML(ids,opts={}){
+  if(!CP.xml||!ids.length)return"";
+  const eng=freshEngine();
+  try{const items=ids.map(i=>({id:String(i),...(opts.locator?{locator:opts.locator,label:opts.label||"page"}:{}),...(opts.suppress?{"suppress-author":true}:{}),...(opts.authorOnly?{"author-only":true}:{})}));
+    eng.updateItems(ids.map(String));return eng.makeCitationCluster(items)}catch(e){return"<i>(could not format: "+esc(e.message)+")</i>"}
+}
+function bibEntries(ids){
+  if(!CP.xml||!ids.length)return{entries:[],params:{}};
+  const eng=freshEngine();eng.updateItems(ids.map(String));
+  if(!eng.bibliography){return{entries:ids.map(i=>citeHTML([i])),params:{nobib:true}}}
+  const b=eng.makeBibliography();if(!b)return{entries:[],params:{}};
+  return{entries:b[1],params:b[0]};
+}
+const strip=h=>{const d=document.createElement("div");d.innerHTML=h;return(d.innerText||d.textContent||"").replace(/\s+\n/g,"\n").trim()};
+async function copyRich(html,label){
+  const text=strip(html);
+  try{await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([`<div style="font-family:Times New Roman,serif;font-size:12pt">${html}</div>`],{type:"text/html"}),"text/plain":new Blob([text],{type:"text/plain"})})])}
+  catch(e){const d=el("div",{contenteditable:"true",style:"position:fixed;left:-9999px;top:0",html});document.body.append(d);const r=document.createRange();r.selectNodeContents(d);const s=getSelection();s.removeAllRanges();s.addRange(r);try{document.execCommand("copy")}catch(_){}s.removeAllRanges();d.remove()}
+  toast((label||"Copied")+". Paste it into Word (Ctrl+V); italics are kept.")
+}
+async function copyText(t,msg){try{await navigator.clipboard.writeText(t)}catch(e){const ta=el("textarea",{style:"position:fixed;opacity:0"});ta.value=t;document.body.append(ta);ta.select();document.execCommand("copy");ta.remove()}toast(msg||"Copied.")}
+function placeholder(d){const a=(d.author||d.editor||[]);let who=a.length?(a[0].family||a[0].literal||""):(d.title||"").split(/\s+/).slice(0,3).join(" ");
+  if(a.length===2)who+=" & "+(a[1].family||a[1].literal||"");else if(a.length>2)who+=" et al.";const y=yearOf(d)||"n.d.";return`{${who}, ${y} #${d.id}}`}
+
+/* ================= helpers on items ================= */
+function yearOf(d){try{return String(d.issued["date-parts"][0][0]||"")}catch(e){const m=String((d.issued||{}).literal||"").match(/\d{4}/);return m?m[0]:""}}
+function creators(d,max=3){const a=d.author||d.editor||[];if(!a.length)return"";const n=a.map(x=>x.family||x.literal||"");return n.length>max?n.slice(0,max).join(", ")+" et al.":n.join(", ")}
+const isPdf=d=>(d._meta.files||[]).some(f=>f.pdf);
+function inView(d){const v=S.view,m=d._meta;
+  if(v.kind==="trash")return m.deleted;if(m.deleted)return false;
+  if(v.kind==="all")return true;if(v.kind==="starred")return m.starred;if(v.kind==="unfiled")return!(m.collections||[]).length;
+  if(v.kind==="recent")return(Date.now()/1000-m.added)<86400*14;if(v.kind==="pdf")return isPdf(d);
+  if(v.kind==="col"){const ids=new Set([v.id,...descendants(v.id)]);return(m.collections||[]).some(c=>ids.has(c))}
+  if(v.kind==="dups")return(S.dupIds||new Set()).has(d.id);
+  return true}
+function descendants(cid){const out=[];const walk=p=>S.cols.filter(c=>c.parent===p).forEach(c=>{out.push(c.id);walk(c.id)});walk(cid);return out}
+function haystack(d){const parts=[d.title,creators(d,99),(d.editor||[]).map(x=>x.family||x.literal).join(" "),yearOf(d),d["container-title"],d.DOI,d.ISBN,d.publisher,(d._meta.tags||[]).join(" ")];
+  if(S.scope==="all")parts.push(d.abstract,d.note,d.URL,d.volume,d.issue,d.page,S.noteText&&S.noteText[d.id]);return fold(parts.join(" "))}
+function visible(){
+  const toks=fold(S.q).split(/\s+/).filter(Boolean);
+  let list=[...S.items.values()].filter(inView);
+  if(S.tags.size)list=list.filter(d=>[...S.tags].every(t=>(d._meta.tags||[]).includes(t)));
+  if(toks.length)list=list.filter(d=>{const h=haystack(d);return toks.every(t=>h.includes(t))});
+  const k=S.sort.key,dir=S.sort.dir;
+  const val=d=>k==="title"?fold(d.title):k==="creator"?fold(creators(d,9)):k==="year"?(yearOf(d)||"0000"):k==="source"?fold(d["container-title"]||d.publisher||""):k==="type"?(S.types[d.type]||d.type):d._meta.added;
+  const keys=k==="added"?null:new Map(list.map(d=>[d.id,val(d)]));
+  list.sort((a,b)=>{const x=keys?keys.get(a.id):a._meta.added,y=keys?keys.get(b.id):b._meta.added;return(x<y?-1:x>y?1:0)*dir||(b.id-a.id)});
+  return list;
+}
+
+/* ================= ribbon ================= */
+function buildRibbon(){
+  const rb=$("#ribbon");rb.innerHTML="";
+  const B=(id,label,ic,fn,cls="rb",tip)=>el("button",{class:cls,id,title:tip||label,"aria-label":tip||label,onclick:fn,html:icon(ic)+`<span>${label}</span>`});
+  const grp=(cap,...b)=>el("div",{class:"grp","data-g":cap},el("div",{class:"btns"},b),el("div",{class:"cap"},cap));
+  rb.append(
+    grp("Add",B("bOnline","Find & Add","globe",()=>openOnline(),"rb go","Search Semantic Scholar, OpenAlex and Crossref by topic, title or author, or paste DOIs, ISBNs, PubMed or arXiv IDs"),
+      B("bPdf","Add PDFs","pdf",()=>$("#fPdf").click(),"rb","Add PDF files: PolyCite reads the DOI or title and fills in the details"),
+      B("bWatchF","Watch Folders","watch",()=>openWatch(),"rb","Watch folders on your computer: PDFs saved there are added with their details automatically (like Mendeley)"),
+      B("bPaste","Paste References","paste",()=>openPaste(),"rb","Paste references copied from Google Scholar (BibTeX), a database export or a .ris file"),
+      el("div",{class:"stackbtns"},B("bManual","New Reference","manual",()=>newManual(),"sb"),B("bImport","Import File…","imp",()=>$("#fImport").click(),"sb","Import from EndNote, Mendeley, Zotero, Scopus, Web of Science, PubMed or Google Scholar"),B("bDupes","Find Duplicates","dup",findDuplicates,"sb"))),
+    grp("Read",B("bReadPdf","Open & Read PDF","read",()=>{S.readAfterImport=true;$("#fPdf").click()},"rb","Open a PDF to read it here: highlight, tag and comment. It is added to your library with its details"),
+      B("bNotebook","Notes & Highlights","notebook",()=>openNotebook(),"rb","All your highlights, page notes and notes in one place: filter by tag or colour, and export a summary to Word or PDF")),
+    grp("Organise",B("bFolder","New Folder","newf",()=>newFolder(),"rb"),
+      el("div",{class:"stackbtns"},B("bAddTo","Add to Folder…","folder",e=>addToFolderMenu(e.currentTarget),"sb"),B("bTag","Add Tag…","tag",()=>tagSelected(),"sb"),B("bDel","Move to Trash","trash",()=>trashSel(),"sb"))),
+    grp("Cite",el("div",{class:"stackbtns"},el("button",{class:"stylebtn",id:"styleBtn",title:"Change the citation style (10,000+ styles)",onclick:()=>openStyles()},el("span",{html:icon("style",15)}),el("span",{id:"styleName"},"APA 7th")),
+        el("div",{class:"row2",style:"gap:3px"},B("bCite","Citation","quote",()=>copyCitation(),"sb","Copy the in-text citation of the selected references"),B("bRef","Reference","copy",()=>copyReference(),"sb","Copy the reference-list entries of the selected references")),
+        B("bPh","Copy Word Placeholder","ph",()=>copyPlaceholders(),"sb","Copy {Author, Year #id} to paste into Word; Format Word Document turns it into a citation")),
+      B("bBib","Bibliography","list",()=>openBibliography(),"rb","Reference list of the selected references, a folder or the whole library")),
+    grp("Word",B("bAddin","Word Add-in","addin",()=>openAddin(),"rb go","Cite while you write: a PolyCite panel inside Microsoft Word"),
+      B("bWord","Format Word Document","word",()=>openWord(),"rb","Turn {Author, Year} placeholders in a .docx into citations and a reference list")),
+    grp("Library",B("bLibMenu","Library","backup",e=>{const r=e.currentTarget.getBoundingClientRect();ctx({clientX:r.left,clientY:r.bottom+2},[["Export…",()=>exportMenu($("#bLibMenu"))],["Back Up Library",backupLib],["Restore Backup…",()=>$("#fRestore").click()],["Open Library Folder",()=>post("/api/open_library_folder").catch(x=>toast(x.message))]])},"rb libmenu","Export, back up, restore or open the library folder"),
+      el("div",{class:"stackbtns libfull"},B("bExport","Export…","exp",e=>exportMenu(e.currentTarget),"sb","Export to RIS, BibTeX or CSL-JSON (EndNote, Mendeley, Zotero, LaTeX)"),B("bBackup","Back Up Library","backup",backupLib,"sb")),
+      el("div",{class:"stackbtns libfull"},B("bRestore","Restore Backup…","restore",()=>$("#fRestore").click(),"sb","Replace the library with a backup ZIP made by Back Up Library"),B("bOpenLib","Open Library Folder","open",()=>post("/api/open_library_folder").catch(e=>toast(e.message)),"sb"))))
+}
+function refreshRibbon(){
+  const n=S.sel.size,d=(id,v)=>{const b=$("#"+id);if(b)b.disabled=!!v};
+  ["bAddTo","bTag","bDel","bCite","bRef","bPh"].forEach(id=>d(id,!n));
+  const sn=$("#styleName");if(sn)sn.textContent=CP.info?(CP.info.short&&CP.info.short.length<28&&!/with|\//.test(CP.info.short)?CP.info.short:CP.info.title).replace(/ edition/i," ed."):"Choose style";
+  $("#bDel")&&($("#bDel").lastChild.textContent=S.view.kind==="trash"?"Delete Forever":"Move to Trash");
+}
+/* ================= left navigation ================= */
+function renderNav(){
+  const nav=$("#nav");nav.innerHTML="";
+  const all=[...S.items.values()],live=all.filter(d=>!d._meta.deleted);
+  const cur=(k,id)=>S.view.kind===k&&(id==null||S.view.id===id);
+  const NI=(k,label,ic,count,id,extra={})=>{const n=el("div",{class:"ni","aria-current":String(cur(k,id)),role:"button",tabindex:"0",onclick:()=>{S.view={kind:k,id};S.sel.clear();renderNav();renderList();renderPane();refreshRibbon()},...extra},
+    extra.tw||null,el("span",{html:icon(ic)}),el("span",{class:"lbl"},label),count!=null?el("span",{class:"cnt"},count):null);dropTarget(n,k==="col"?id:null,k);return n};
+  nav.append(NI("all","My Library","lib",live.length),NI("starred","Starred","star",live.filter(d=>d._meta.starred).length),
+    NI("recent","Added recently","clock",live.filter(d=>Date.now()/1000-d._meta.added<86400*14).length),
+    NI("pdf","With PDF","pdf",live.filter(isPdf).length),NI("unfiled","Not in a folder","unfiled",live.filter(d=>!(d._meta.collections||[]).length).length));
+  if(S.view.kind==="dups")nav.append(NI("dups","Duplicates","dup",(S.dupIds||new Set()).size));
+  nav.append(NI("trash","Trash","trash",all.filter(d=>d._meta.deleted).length));
+  nav.append(el("h5",{},"Folders",el("button",{title:"New folder","aria-label":"New folder",onclick:()=>newFolder()},"+")));
+  const count=cid=>{const ids=new Set([cid,...descendants(cid)]);return live.filter(d=>(d._meta.collections||[]).some(c=>ids.has(c))).length};
+  const tree=(parent,depth)=>S.cols.filter(c=>(c.parent||null)===parent).forEach(c=>{
+    const kids=S.cols.some(x=>x.parent===c.id),open=S.open[c.id]!==false;
+    const tw=el("span",{class:"tw",onclick:e=>{e.stopPropagation();S.open[c.id]=!open;renderNav()}},kids?(open?"▾":"▸"):"");
+    const n=NI("col",c.name,"folder",count(c.id),c.id,{tw,style:`padding-left:${8+depth*14}px`,oncontextmenu:e=>{e.preventDefault();folderMenu(e,c)},ondblclick:()=>renameFolder(c)});
+    nav.append(n);if(kids&&open)tree(c.id,depth+1)});
+  tree(null,0);
+  if(!S.cols.length)nav.append(el("div",{class:"muted small",style:"padding:2px 10px"},"Make folders for each thesis chapter, paper or project."));
+  const tc={};live.forEach(d=>(d._meta.tags||[]).forEach(t=>tc[t]=(tc[t]||0)+1));
+  const tags=Object.keys(tc).sort((a,b)=>a.localeCompare(b));
+  nav.append(el("h5",{},"Tags",S.tags.size?el("button",{title:"Clear tag filter",onclick:()=>{S.tags.clear();renderNav();renderList()}},"×"):null));
+  nav.append(el("div",{class:"tagcloud"},tags.length?tags.map(t=>el("span",{class:"tg",role:"button",tabindex:"0","aria-pressed":String(S.tags.has(t)),title:tc[t]+" references. Right-click to rename or delete.",
+    onclick:()=>{S.tags.has(t)?S.tags.delete(t):S.tags.add(t);renderNav();renderList()},oncontextmenu:e=>{e.preventDefault();tagMenu(e,t)}},t)):el("span",{class:"muted small"},"No tags yet.")));
+}
+function dropTarget(n,cid,kind){
+  n.addEventListener("dragover",e=>{if(e.dataTransfer.types.includes("text/x-polycite")&&(cid||kind==="trash")){e.preventDefault();n.classList.add("drop")}});
+  n.addEventListener("dragleave",()=>n.classList.remove("drop"));
+  n.addEventListener("drop",async e=>{const raw=e.dataTransfer.getData("text/x-polycite");n.classList.remove("drop");if(!raw)return;e.preventDefault();e.stopPropagation();const ids=JSON.parse(raw);
+    if(kind==="trash"){await post("/api/items/trash",{ids});toast(`${ids.length} moved to the Trash.`)}
+    else{await post("/api/file_into",{ids,collection:cid});toast(`${ids.length} reference(s) added to ${S.cols.find(c=>c.id===cid).name}.`)}reload()});
+}
+
+/* ================= reference list (virtual scrolling) ================= */
+const COLS=[{k:"star",t:"★",w:34,fixed:1},{k:"title",t:"Title",w:170},{k:"creator",t:"Authors",w:150},{k:"year",t:"Year",w:56},
+  {k:"source",t:"Journal / Publisher",w:200},{k:"type",t:"Type",w:96},{k:"att",t:"",w:46,fixed:1}];
+const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||"null");localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
+S.colW=LS("pc_colW")||{};S.colHide=new Set(LS("pc_colHide")||[]);S.listMode=LS("pc_listMode")||"auto";
+let RH=32,GRID="",GRIDW=0,TWO=false,VIS=[];
+const cw=c=>S.colW[c.k]||c.w,shownCols=()=>COLS.filter(c=>!S.colHide.has(c.k));
+/* table rows when there is room; two-line rows (title, then authors · year · journal) when the list is narrow */
+function layoutCols(){
+  const w=$("#rows").clientWidth||700,was=TWO;
+  const cols=shownCols(),need=cols.reduce((a,c)=>a+cw(c),0);
+  TWO=S.listMode==="two"||(S.listMode==="auto"&&w<need);  // auto: two lines whenever the columns would not fit
+  if(TWO){RH=66;GRID="34px minmax(0,1fr) 46px";GRIDW=0}
+  else{RH=32;GRID=cols.map(c=>c.k==="title"?`minmax(${cw(c)}px,1fr)`:cw(c)+"px").join(" ");GRIDW=need}
+  $("#rows").classList.toggle("two",TWO);return was!==TWO}
+function renderHead(){
+  const th=$("#thead");th.style.gridTemplateColumns=GRID;
+  const sortBtn=c=>el("button",{class:"hs"+(S.sort.key===c.k?" on":""),onclick:e=>{e.stopPropagation();sortBy(c.k)}},c.t+(S.sort.key===c.k?(S.sort.dir>0?" ▲":" ▼"):""));
+  if(TWO){th.replaceChildren(el("div",{title:"Starred"},"★"),el("div",{class:"hsort"},el("span",{class:"muted"},"Sort:"),...COLS.filter(c=>!c.fixed&&c.k!=="type").map(sortBtn)),el("div"));return}
+  th.replaceChildren(...shownCols().map(c=>{const h=el("div",{title:c.k==="star"?"Starred":c.t?"Sort by "+c.t.toLowerCase()+". Drag the right edge to resize; right-click to choose columns.":"",onclick:()=>{if(c.k!=="star"&&c.k!=="att")sortBy(c.k)}},
+      c.t+(S.sort.key===c.k?(S.sort.dir>0?" ▲":" ▼"):""));
+    if(!c.fixed)h.append(el("span",{class:"rz",title:"Drag to resize · double-click to reset",onclick:e=>e.stopPropagation(),ondblclick:e=>{e.stopPropagation();delete S.colW[c.k];LS("pc_colW",S.colW);layoutCols();renderHead();paintRows()},
+      onpointerdown:e=>{e.preventDefault();e.stopPropagation();const x0=e.clientX,w0=cw(c),t=e.currentTarget;t.setPointerCapture(e.pointerId);
+        const mv=ev=>{S.colW[c.k]=Math.max(50,Math.round(w0+ev.clientX-x0));layoutCols();renderHead();paintRows()};
+        const up=()=>{t.removeEventListener("pointermove",mv);t.removeEventListener("pointerup",up);LS("pc_colW",S.colW)};
+        t.addEventListener("pointermove",mv);t.addEventListener("pointerup",up)}}));
+    return h}));
+  th.scrollLeft=$("#rows").scrollLeft}
+function sortBy(k){S.sort={key:k,dir:S.sort.key===k?-S.sort.dir:(k==="added"?-1:1)};renderList()}
+function colMenu(e){e.preventDefault();
+  const tick=(on,t)=>(on?"✓  ":"     ")+t;
+  ctx(e,[{label:"Columns"},...COLS.filter(c=>!c.fixed&&c.k!=="title").map(c=>[tick(!S.colHide.has(c.k),c.t),()=>{S.colHide.has(c.k)?S.colHide.delete(c.k):S.colHide.add(c.k);LS("pc_colHide",[...S.colHide]);renderList()}]),
+    {label:"Rows"},[tick(S.listMode==="auto","Two lines when the columns do not fit"),()=>setMode("auto")],[tick(S.listMode==="two","Always two lines"),()=>setMode("two")],[tick(S.listMode==="one","Always one line (scroll sideways)"),()=>setMode("one")],
+    ["Reset column widths",()=>{S.colW={};LS("pc_colW",{});renderList()}]])}
+function setMode(m){S.listMode=m;LS("pc_listMode",m);renderList()}
+$("#thead").addEventListener("contextmenu",colMenu);
+function renderList(){
+  const v=S.view,names={all:"My Library",starred:"Starred",recent:"Added recently",pdf:"With PDF",unfiled:"Not in a folder",trash:"Trash",dups:"Duplicates"};
+  $("#listTitle").textContent=v.kind==="col"?(S.cols.find(c=>c.id===v.id)||{}).name||"Folder":names[v.kind];
+  layoutCols();renderHead();
+  VIS=visible();
+  const total=[...S.items.values()].filter(inView).length;
+  $("#cnt").textContent=VIS.length===total?`${total} reference${total===1?"":"s"}`:`${VIS.length} of ${total}`;
+  const box=$("#rows");box.innerHTML="";
+  if(!VIS.length){box.append(el("div",{class:"empty"},el("div",{},
+    v.kind==="trash"?[el("b",{},"The Trash is empty")]:S.q||S.tags.size?[el("b",{},"Nothing matches"),"Try fewer words, or clear the tag filter."]:
+    [el("b",{},S.items.size?"No references here yet":"Your library is empty"),"Add references by DOI, ISBN or title, drop PDF files here, or import a file from EndNote, Mendeley or Zotero.",el("br"),
+     el("div",{class:"row2",style:"justify-content:center"},el("button",{class:"btn primary",onclick:()=>openOnline()},"Find & Add references"),el("button",{class:"btn",onclick:()=>$("#fPdf").click()},"Add PDFs"),el("button",{class:"btn",onclick:()=>$("#fImport").click()},"Import file…"))])));return}
+  const spacer=el("div",{class:"listSpacer",style:`height:${VIS.length*RH}px;width:${GRIDW?GRIDW+"px":"1px"}`});box.append(spacer);paintRows();
+}
+function paintRows(){
+  const box=$("#rows");
+  const top=box.scrollTop,h=box.clientHeight||600,a=Math.max(0,Math.floor(top/RH)-10),b=Math.min(VIS.length,Math.ceil((top+h)/RH)+10);
+  const frag=document.createDocumentFragment(),wid=GRIDW?`max(100%,${GRIDW}px)`:"100%";
+  for(let i=a;i<b;i++){const d=VIS[i];
+    const src=d["container-title"]||d.publisher||"",who=creators(d),yr=yearOf(d);
+    const star=el("div",{class:"star"+(d._meta.starred?" on":""),title:d._meta.starred?"Unstar":"Star",onclick:e=>{e.stopPropagation();post("/api/items/star",{ids:[d.id],on:!d._meta.starred}).then(()=>{d._meta.starred=!d._meta.starred;paintRows();renderNav()})}},"★");
+    const ic=el("div",{class:"ic"},isPdf(d)?el("span",{title:"Open the PDF",style:"cursor:pointer;color:var(--bad)",html:icon("pdf"),onclick:e=>{e.stopPropagation();openReader(d.id)}}):null,d._meta.notes?el("span",{title:d._meta.notes+" note(s)",html:icon("note")}):null);
+    const cells=TWO?[star,el("div",{class:"two",title:[d.title,creators(d,30),yr,src].filter(Boolean).join("\n")},el("div",{class:"ttl"},d.title||"(no title)"),
+        el("div",{class:"meta"},[who,yr].filter(Boolean).join(" · ")),src?el("div",{class:"meta src"},src):null),ic]
+      :shownCols().map(c=>c.k==="star"?star:c.k==="att"?ic:c.k==="title"?el("div",{class:"ttl",title:d.title||""},d.title||"(no title)"):c.k==="creator"?el("div",{title:creators(d,30)},who)
+        :c.k==="year"?el("div",{},yr):c.k==="source"?el("div",{title:src},src):el("div",{},S.types[d.type]||d.type||""));
+    const r=el("div",{class:"row"+(S.sel.has(d.id)?" sel":""),style:`top:${i*RH}px;height:${RH}px;width:${wid};grid-template-columns:${GRID}`,"data-id":d.id,draggable:"true",role:"row","aria-selected":String(S.sel.has(d.id))},...cells);
+    frag.append(r)}
+  $$(".row",box).forEach(r=>r.remove());
+  box.append(frag);
+}
+function syncSelection(){
+  for(const row of $$("#rows .row")){
+    const active=S.sel.has(+row.dataset.id);
+    if(row.classList.contains("sel")===active)continue;
+    row.classList.toggle("sel",active);
+    row.setAttribute("aria-selected",String(active));
+  }
+}
+let pendingListFrame=0,needLayout=false,needPaint=false;
+function queueListFrame(resized){
+  if(resized)needLayout=true;else needPaint=true;
+  if(pendingListFrame)return;
+  pendingListFrame=requestAnimationFrame(()=>{
+    pendingListFrame=0;
+    const box=$("#rows");if(!box||!box.clientWidth)return;
+    if(needLayout){
+      needLayout=false;
+      const oldHeight=RH,position=box.scrollTop/oldHeight;
+      const changed=layoutCols();
+      if(changed){
+        const spacer=$(".listSpacer",box);
+        if(spacer){
+          spacer.style.height=VIS.length*RH+"px";
+          spacer.style.width=GRIDW?GRIDW+"px":"1px";
+        }
+        renderHead();
+        box.scrollTop=Math.round(position*RH);
+        needPaint=true;
+      }
+      const last=Math.min(VIS.length,Math.ceil((box.scrollTop+box.clientHeight)/RH));
+      if(last&&!box.querySelector('[data-id="'+VIS[last-1].id+'"]'))needPaint=true;
+    }
+    $("#thead").scrollLeft=box.scrollLeft;
+    if(needPaint){needPaint=false;paintRows()}
+  })
+}
+$("#rows").addEventListener("scroll",()=>queueListFrame(false),{passive:true});
+new ResizeObserver(()=>queueListFrame(true)).observe($("#rows"));
+$("#rows").addEventListener("click",e=>{const r=e.target.closest(".row");if(!r)return;const id=+r.dataset.id;
+  if(e.shiftKey&&S.anchor!=null){const ids=VIS.map(d=>d.id),a=ids.indexOf(S.anchor),b=ids.indexOf(id);if(!(e.ctrlKey||e.metaKey))S.sel.clear();ids.slice(Math.min(a,b),Math.max(a,b)+1).forEach(i=>S.sel.add(i))}
+  else if(e.ctrlKey||e.metaKey){S.sel.has(id)?S.sel.delete(id):S.sel.add(id);S.anchor=id}else{if(S.sel.size===1&&S.sel.has(id))return;S.sel.clear();S.sel.add(id);S.anchor=id}
+  syncSelection();renderPane();refreshRibbon()});
+$("#rows").addEventListener("dblclick",e=>{const r=e.target.closest(".row");if(!r)return;const d=S.items.get(+r.dataset.id);if(isPdf(d))openReader(d.id);else{S.ptab="info";renderPane()}});
+$("#rows").addEventListener("dragstart",e=>{const r=e.target.closest(".row");if(!r)return;const id=+r.dataset.id;if(!S.sel.has(id)){S.sel.clear();S.sel.add(id);syncSelection();renderPane()}
+  e.dataTransfer.setData("text/x-polycite",JSON.stringify([...S.sel]));e.dataTransfer.effectAllowed="copyMove"});
+$("#rows").addEventListener("contextmenu",e=>{const r=e.target.closest(".row");if(!r)return;e.preventDefault();const id=+r.dataset.id;if(!S.sel.has(id)){S.sel.clear();S.sel.add(id);S.anchor=id;syncSelection();renderPane();refreshRibbon()}itemMenu(e)});
+$("#rows").addEventListener("keydown",e=>{
+  if(!VIS.length)return;const ids=VIS.map(d=>d.id);let i=ids.indexOf(S.anchor);
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();i=Math.max(0,Math.min(ids.length-1,i+(e.key==="ArrowDown"?1:-1)));if(!e.shiftKey)S.sel.clear();S.sel.add(ids[i]);S.anchor=ids[i];
+    const box=$("#rows");if(i*RH<box.scrollTop)box.scrollTop=i*RH;else if((i+1)*RH>box.scrollTop+box.clientHeight)box.scrollTop=(i+1)*RH-box.clientHeight;paintRows();renderPane();refreshRibbon()}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="a"){e.preventDefault();ids.forEach(x=>S.sel.add(x));paintRows();renderPane();refreshRibbon()}
+  else if(e.key==="Delete"||e.key==="Backspace"){e.preventDefault();trashSel()}
+  else if(e.key==="Enter"){const d=S.items.get(S.anchor);if(d&&isPdf(d))openReader(d.id)}});
+let qT;$("#q").addEventListener("input",e=>{clearTimeout(qT);qT=setTimeout(()=>{S.q=e.target.value;renderList()},120)});
+$("#scope").addEventListener("change",async e=>{S.scope=e.target.value;if(S.scope==="all"&&!S.noteText)S.noteText={};renderList()});
+
+/* ================= item pane ================= */
+const FIELDS={ // per type: [field, label]
+ _:[["container-title","Source"],["volume","Volume"],["issue","Issue"],["page","Pages"],["publisher","Publisher"],["publisher-place","Place"],["DOI","DOI"],["URL","URL"]],
+ "article-journal":[["container-title","Journal"],["container-title-short","Journal abbr."],["volume","Volume"],["issue","Issue"],["page","Pages"],["number","Article no."],["DOI","DOI"],["ISSN","ISSN"],["URL","URL"]],
+ book:[["edition","Edition"],["publisher","Publisher"],["publisher-place","Place"],["collection-title","Series"],["number-of-pages","No. of pages"],["ISBN","ISBN"],["DOI","DOI"],["URL","URL"]],
+ chapter:[["container-title","Book title"],["edition","Edition"],["page","Pages"],["publisher","Publisher"],["publisher-place","Place"],["collection-title","Series"],["ISBN","ISBN"],["DOI","DOI"],["URL","URL"]],
+ "paper-conference":[["container-title","Proceedings"],["event-title","Conference"],["event-place","Conference place"],["page","Pages"],["publisher","Publisher"],["publisher-place","Place"],["DOI","DOI"],["ISBN","ISBN"],["URL","URL"]],
+ thesis:[["genre","Thesis type"],["publisher","University"],["publisher-place","Place"],["number","Number"],["URL","URL"],["DOI","DOI"]],
+ report:[["number","Report no."],["genre","Report type"],["publisher","Institution"],["publisher-place","Place"],["collection-title","Series"],["page","Pages"],["DOI","DOI"],["URL","URL"]],
+ webpage:[["container-title","Website"],["publisher","Publisher"],["URL","URL"],["accessed","Accessed"]],
+ "article-newspaper":[["container-title","Newspaper"],["page","Pages"],["publisher-place","Place"],["URL","URL"],["accessed","Accessed"]],
+ "article-magazine":[["container-title","Magazine"],["volume","Volume"],["issue","Issue"],["page","Pages"],["URL","URL"]],
+ dataset:[["publisher","Repository"],["version","Version"],["DOI","DOI"],["URL","URL"],["accessed","Accessed"]],
+ manuscript:[["genre","Type"],["publisher","Archive / server"],["number","Number"],["DOI","DOI"],["URL","URL"]],
+ software:[["version","Version"],["publisher","Publisher"],["URL","URL"],["DOI","DOI"]]};
+const ROLES=[["author","Author"],["editor","Editor"],["translator","Translator"],["collection-editor","Series editor"]];
+function dateText(dt){if(!dt)return"";if(dt.literal)return dt.literal;try{return dt["date-parts"][0].map((x,i)=>i?String(x).padStart(2,"0"):x).join("-")}catch(e){return""}}
+function parseDateText(s){s=String(s||"").trim();if(!s)return null;let m=s.match(/^(\d{4})(?:[-/.](\d{1,2})(?:[-/.](\d{1,2}))?)?$/);if(m)return{"date-parts":[[+m[1],...[m[2],m[3]].filter(Boolean).map(Number)]]};
+  m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);if(m)return{"date-parts":[[+m[3],+m[2],+m[1]]]};return{literal:s}}
+function renderPane(){
+  const p=$("#pane");p.innerHTML="";
+  const ids=[...S.sel].filter(i=>S.items.has(i));
+  if(!ids.length){p.append(el("div",{class:"pbody",style:"display:grid;place-items:center;text-align:center;color:var(--text-3)"},el("div",{},el("b",{style:"display:block;font:700 16px var(--font-display);color:var(--text-2);margin-bottom:6px"},"No reference selected"),"Click a reference to see and edit its details, notes and PDF.")));return}
+  if(ids.length>1){
+    // Avoid synchronous citation formatting for every item after a bulk import or Select All.
+    const preview=ids.length<=8;
+    const h=preview?bibEntries(ids):null;
+    p.append(el("div",{class:"pbody"},el("div",{class:"card"},el("h4",{},`${ids.length} references selected`),
+      el("div",{class:"row2"},el("button",{class:"btn",onclick:copyCitation},"Copy citation"),el("button",{class:"btn",onclick:copyReference},"Copy references"),el("button",{class:"btn",onclick:copyPlaceholders},"Copy placeholders")),
+      el("div",{class:"row2",style:"margin-top:6px"},el("button",{class:"btn",onclick:e=>addToFolderMenu(e.currentTarget)},"Add to folder…"),el("button",{class:"btn",onclick:tagSelected},"Add tag…"),ids.length<=8?el("button",{class:"btn",onclick:()=>mergeDialog(ids)},"Merge…"):null)),
+      preview?el("div",{class:"card"},el("h4",{},"Citation"),el("div",{class:"cite",html:citeHTML(ids)})):null,
+      preview?el("div",{class:"card"},el("h4",{},"Reference list"),el("div",{class:"cite",html:h.entries.join("")})):
+        el("div",{class:"card"},el("p",{},"Choose one reference to see its details, or generate the full bibliography when you need it."),
+          el("button",{class:"btn",onclick:()=>openBibliography({ids})},"Generate bibliography"))));return}
+  const d=S.items.get(ids[0]);
+  const tabs=[["info","Info"],["notes","Notes"+(d._meta.notes?` (${d._meta.notes})`:"")],["files","PDF & files"+((d._meta.files||[]).length?` (${d._meta.files.length})`:"")],["cite","Cite"]];
+  p.append(el("div",{class:"ptabs",role:"tablist"},tabs.map(([k,t])=>el("button",{role:"tab","aria-selected":String(S.ptab===k),onclick:()=>{if(S.ptab!==k){S.ptab=k;renderPane()}}},t))));
+  const body=el("div",{class:"pbody"});p.append(body);
+  if(S.ptab==="notes")return paneNotes(body,d);if(S.ptab==="files")return paneFiles(body,d);if(S.ptab==="cite")return paneCite(body,d);
+  paneInfo(body,d);
+}
+function paneInfo(body,d){
+  if(d._meta.deleted)body.append(el("div",{class:"note warn",style:"margin-bottom:10px"},"This reference is in the Trash. ",el("button",{class:"linkbtn",onclick:async()=>{await post("/api/items/trash",{ids:[d.id],restore:true});reload()}},"Restore it")));
+  const key="info:"+d.id,prev=drafts.get(key);
+  const work=JSON.parse(JSON.stringify(prev?.data||d));delete work._meta;delete work.id;
+  const mark=()=>{
+    const data=collect(),extra=tagBox.querySelector("input")?.value||"",savedTags=[...tags];
+    stage(key,{data,tags:savedTags,extra,save:async()=>{
+      const tags=[...new Set([...savedTags,extra.trim()].filter(Boolean))];
+      const j=await put("/api/items/"+d.id,{item:data,tags});
+      j.item._meta={...S.items.get(d.id)?._meta,...j.item._meta,tags};
+      S.items.set(d.id,j.item);renderList();renderNav()
+    },done:()=>{saveBtn.disabled=true;if(S.sel.has(d.id)&&S.ptab==="info")renderPane()}});
+    saveBtn.disabled=false;
+  };
+  const save=()=>saveOne(key);
+  const saveBtn=el("button",{class:"btn primary",disabled:!prev,onclick:save},"Save");
+  const inputs={};
+  const F=(k,label,multi)=>{const v=k==="issued"||k==="accessed"?dateText(work[k]):work[k]??"";
+    const grow=k==="title"||k==="container-title"||k==="publisher"||k==="event"||k==="collection-title";
+    const fit=()=>fitGrow();
+    const inp=grow?(()=>{const t=el("textarea",{class:"grow",rows:1,oninput:e=>{if(/\n/.test(e.target.value))e.target.value=e.target.value.replace(/\s*\n\s*/g," ");fit(e.target);mark()},onkeydown:e=>{if(e.key==="Enter"){e.preventDefault();e.target.blur()}}},v);fit(t);return t})()
+      :multi?el("textarea",{rows:5,oninput:mark},v):el("input",{type:"text",value:v,oninput:mark,placeholder:k==="issued"?"2020 or 2020-05-03":k==="DOI"?"10.xxxx/…":""});inputs[k]=inp;
+    return el("div",{class:"fld"},el("label",{},label),k==="DOI"&&v?el("div",{class:"row2",style:"flex-wrap:nowrap"},inp,el("button",{class:"btn",title:"Open the DOI in your browser",onclick:()=>window.open("https://doi.org/"+v)},"↗")):k==="URL"&&v?el("div",{class:"row2",style:"flex-wrap:nowrap"},inp,el("button",{class:"btn",title:"Open in browser",onclick:()=>{try{const u=new URL(v);if(/^https?:$/.test(u.protocol))return window.open(u.href,"_blank","noopener,noreferrer")}catch{}toast("Use a valid http or https link.")}},"↗")):inp)};
+  const typeSel=el("select",{onchange:e=>{work.type=e.target.value;mark();renderPane()}},Object.entries(S.types).map(([k,t])=>{const o=el("option",{value:k},t);if(k===work.type)o.selected=true;return o}));
+  const names=[];ROLES.forEach(([r])=>(work[r]||[]).forEach(n=>names.push({role:r,...n})));
+  const nameBox=el("div",{});let allNames=names.length<=6;
+  const drawNames=()=>{const shown=allNames?names:names.slice(0,3);
+    nameBox.replaceChildren(...shown.map((n,i)=>{const lit=n.literal!=null;
+    const role=el("select",{onchange:e=>{n.role=e.target.value;mark()}},ROLES.map(([r,t])=>{const o=el("option",{value:r},t);if(r===n.role)o.selected=true;return o}));
+    const x=el("button",{class:"icon-x",title:"Remove",onclick:()=>{names.splice(i,1);drawNames();mark()}},"×");
+    role.title="Role";
+    return lit?el("div",{class:"namerow lit"},el("input",{value:n.literal,placeholder:"Organisation name",title:n.literal||"",oninput:e=>{n.literal=e.target.value;mark()}}),role,x)
+      :el("div",{class:"namerow"},el("input",{value:n.family||"",placeholder:"Last name",title:[n.family,n.given].filter(Boolean).join(", "),oninput:e=>{n.family=e.target.value;mark()}}),el("input",{value:n.given||"",placeholder:"First name(s)",title:[n.family,n.given].filter(Boolean).join(", "),oninput:e=>{n.given=e.target.value;mark()}}),role,x)}),
+    ...(allNames?[]:[el("button",{class:"linkbtn",style:"display:block;margin:0 0 4px",onclick:()=>{allNames=true;drawNames()}},`Show all ${names.length} names`)]),
+    el("div",{class:"row2"},el("button",{class:"linkbtn",onclick:()=>{names.push({role:"author",family:"",given:""});drawNames()}},"+ person"),el("button",{class:"linkbtn",onclick:()=>{names.push({role:"author",literal:""});drawNames()}},"+ organisation")))};
+  drawNames();
+  const collect=()=>{const it={...work};
+    for(const[k,inp]of Object.entries(inputs)){const v=inp.value.trim();if(k==="issued"||k==="accessed"){const dt=parseDateText(v);if(dt)it[k]=dt;else delete it[k]}else if(v)it[k]=v;else delete it[k]}
+    ROLES.forEach(([r])=>delete it[r]);names.forEach(n=>{const{role,...rest}=n;const c={};for(const[k,v]of Object.entries(rest))if(String(v).trim())c[k]=String(v).trim();if(Object.keys(c).length)(it[role]=it[role]||[]).push(c)});
+    return it};
+  const tagBox=el("div",{});const tags=[...(prev?.tags||d._meta.tags||[])];let extraTag=prev?.extra||"";
+  const drawTags=()=>tagBox.replaceChildren(...tags.map((t,i)=>el("span",{class:"chip"},t,el("button",{title:"Remove tag",onclick:async()=>{tags.splice(i,1);drawTags();mark()}},"×"))),
+    el("input",{class:"in",style:"width:150px;height:26px",placeholder:"Add tag + Enter",value:extraTag,oninput:e=>{extraTag=e.target.value;mark()},onkeydown:async e=>{if(e.key==="Enter"&&e.target.value.trim()){tags.push(e.target.value.trim());extraTag="";drawTags();mark()}}}));
+  drawTags();
+  const flds=(FIELDS[work.type]||FIELDS._);
+  body.append(
+    el("div",{class:"fld"},el("label",{},"Type"),typeSel),F("title","Title",true),
+    el("div",{class:"fld wide"},el("label",{},el("span",{},names.length>1?`Authors and editors (${names.length})`:"Authors"),el("span",{class:"muted small"},"Last name · First name(s) · Role")),nameBox),F("issued","Date"),
+    ...flds.map(([k,l])=>F(k,l)),
+    F("language","Language"),F("abstract","Abstract",true),F("note","Extra / note"),
+    el("div",{class:"fld"},el("label",{},"Tags"),tagBox),
+    el("div",{class:"row2",style:"justify-content:space-between;margin-top:10px"},el("span",{class:"muted small"},"Added "+new Date(d._meta.added*1000).toLocaleDateString()+" · record #"+d.id),
+      el("div",{class:"row2"},d.DOI?el("button",{class:"btn",title:"Fill empty fields from the DOI",onclick:()=>refreshFromDOI(d)},"Update from DOI"):null,saveBtn)));
+}
+async function refreshFromDOI(d){if(!await saveOne("info:"+d.id))return;d=S.items.get(d.id);if(!d?.DOI)return;try{const j=await busy("Looking up "+d.DOI,()=>post("/api/lookup",{q:d.DOI}));const n=j.items[0];if(!n)throw Error("No DOI match found.");if(drafts.has("info:"+d.id))throw Error("Reference changed. Save and retry.");const it={...n};for(const[k,v]of Object.entries(d))if(!k.startsWith("_")&&k!=="id"&&v&&(!Array.isArray(v)||v.length))it[k]=v;
+  await put("/api/items/"+d.id,{item:it});await reload();toast("Updated from the DOI.")}catch(e){toast(e.message,5000)}}
+async function paneNotes(body,d){
+  const j=await api("/api/notes/"+d.id);
+  const keyOf=n=>"note:"+d.id+":"+(n?.id||"new");
+  function editor(n){
+    const key=keyOf(n),v=drafts.get(key)?.data||n||{};
+    const ta=el("textarea",{class:"in",rows:6,placeholder:"Write a note, quote or research idea…"},v.html||"");
+    const tg=tagInput(v.tags||[]);
+    const mark=()=>{
+      const data={item_id:d.id,id:n?.id||drafts.get(key)?.data.id,html:ta.value,tags:tg.get()};
+      if(!n&&!data.html&&!data.tags.length){forget(key);return}
+      stage(key,{data,save:async()=>{
+        if(!data.html.trim())throw Error("Enter note text or cancel the note.");
+        const r=await post("/api/notes",data);
+        data.id=r.id;
+        if(drafts.has(key))drafts.get(key).data.id=r.id;
+        const current=S.items.get(d.id);if(current)current._meta.notes=r.notes.length;
+      },done:()=>{if(S.sel.has(d.id)&&S.ptab==="notes")renderPane();paintRows()}});
+    };
+    ta.oninput=tg.el.oninput=mark;
+    return el("div",{class:"card"},el("h4",{},n?"Edit note":"New note"),ta,tg.el,
+      el("div",{class:"row2",style:"justify-content:flex-end;margin-top:8px"},
+        el("button",{class:"btn",onclick:()=>{if(writing.has(key))return;forget(key);renderPane()}},"Cancel"),
+        el("button",{class:"btn primary",onclick:()=>{if(!drafts.has(key))mark();saveOne(key)}},n?"Save":"Add note")))
+  }
+  body.append(editor(null));
+  if(!j.notes.length)body.append(el("p",{class:"muted small"},"No saved notes yet. You can also make notes from PDF highlights."));
+  for(const n of j.notes.slice().reverse()){
+    if(drafts.has(keyOf(n))){body.append(editor(n));continue}
+    const box=el("div",{class:"noteitem"},el("div",{class:"meta"},new Date(n.modified*1000).toLocaleString(),
+      el("span",{},el("button",{class:"linkbtn",onclick:()=>{const ed=editor(n);box.replaceWith(ed);ed.querySelector("textarea").focus()}},"Edit")," · ",
+      el("button",{class:"linkbtn",onclick:()=>copyText(n.html,"Note copied.")},"Copy")," · ",
+      el("button",{class:"linkbtn",style:"color:var(--bad)",onclick:async()=>{if(!confirm("Delete this note?"))return;await del("/api/notes/"+n.id);d._meta.notes=Math.max(0,(d._meta.notes||1)-1);renderPane();paintRows()}},"Delete"))),tagChips(n.tags),el("div",{class:"body"},n.html));
+    body.append(box)
+  }
+}
+function paneFiles(body,d){
+  const files=d._meta.files||[];
+  body.append(el("div",{class:"row2",style:"margin-bottom:10px"},el("button",{class:"btn primary",onclick:()=>{S.attachTo=d.id;$("#fAttach").click()}},"Attach file…"),files.some(f=>f.pdf)?el("button",{class:"btn",title:"Read the DOI or title from the PDF and fill in the details",onclick:async()=>{try{const j=await busy("Reading the PDF",()=>post("/api/recognise/"+d.id));toast("Details filled in ("+j.how+").");reload()}catch(e){toast(e.message,5000)}}},"Recognise PDF"):null));
+  if(!files.length)body.append(el("div",{class:"note"},"No files yet. Attach the PDF of this reference, or drop a PDF onto the reference in the list."));
+  files.forEach(f=>body.append(el("div",{class:"file"},el("span",{html:icon(f.pdf?"pdf":"clip"),style:"display:contents"}),el("span",{title:f.title},f.title),
+    f.pdf?el("button",{class:"btn",onclick:()=>openReader(d.id,f.id)},"Read & highlight"):null,
+    el("button",{class:"btn",title:"Open with your usual program",onclick:()=>post(`/api/file/${f.id}/open`).catch(e=>toast(e.message))},"Open"),
+    el("button",{class:"icon-x",title:"Remove this file",onclick:async()=>{if(!confirm("Remove "+f.title+" from this reference? The file is deleted from the library folder."))return;await del("/api/file/"+f.id);reload()}},"×"))));
+  body.append(el("p",{class:"muted small",style:"margin-top:10px"},"Files are copied into your library folder, so they stay with the reference even if you move the original."));
+}
+function paneCite(body,d){
+  if(!CP.engine){body.append(el("p",{class:"muted"},"Loading the citation style…"));return}
+  const loc=el("input",{class:"in",placeholder:"page, e.g. 45 or 12-14",style:"width:170px"});
+  const out=el("div",{});
+  const draw=()=>{const L=loc.value.trim();const cit=citeHTML([d.id],L?{locator:L,label:"page"}:{}),nar=CP.note?"":citeHTML([d.id],{authorOnly:true})+" "+citeHTML([d.id],L?{locator:L,label:"page",suppress:true}:{suppress:true});const b=bibEntries([d.id]);
+    out.replaceChildren(
+      el("div",{class:"card"},el("h4",{},CP.note?"Footnote":"In-text citation",el("button",{class:"btn",onclick:()=>copyRich(cit,"Citation copied")},"Copy")),el("div",{class:"cite",html:cit})),
+      !CP.note?el("div",{class:"card"},el("h4",{},"Narrative citation",el("button",{class:"btn",onclick:()=>copyRich(nar,"Citation copied")},"Copy")),el("div",{class:"cite",html:nar})):null,
+      el("div",{class:"card"},el("h4",{},"Reference list entry",el("button",{class:"btn",onclick:()=>copyRich(b.entries.join(""),"Reference copied")},"Copy")),el("div",{class:"cite",html:b.entries.join("")})),
+      el("div",{class:"card"},el("h4",{},"Word placeholder",el("button",{class:"btn",onclick:()=>copyText(placeholder(d),"Placeholder copied. Paste it into your Word document.")},"Copy")),el("pre",{class:"ph"},placeholder(d)),
+        el("p",{class:"muted small"},"Type or paste placeholders while you write; Format Word Document turns them into citations in any style.")))};
+  loc.oninput=draw;
+  body.append(el("div",{class:"row2",style:"margin-bottom:10px;justify-content:space-between"},el("button",{class:"stylebtn",onclick:()=>openStyles()},CP.info.title),el("label",{class:"muted small"},"Page ",loc)),out);draw();
+}
+
+/* ================= actions ================= */
+async function addItems(items,label){
+  const col=S.view.kind==="col"?S.view.id:null;
+  const j=await post("/api/items",{items,collection:col});await reload();S.sel=new Set(j.ids);S.anchor=j.ids[0];S.ptab="info";renderList();renderPane();refreshRibbon();
+  const i=VIS.findIndex(d=>d.id===j.ids[0]);if(i>=0)$("#rows").scrollTop=Math.max(0,i*RH-80);toast(label||`${j.ids.length} reference(s) added.`)}
+function openLookup(q){return openOnline(q)}
+function openLookupOld(){
+  const inp=el("textarea",{class:"in",rows:3,placeholder:"10.1016/j.jbusres.2020.01.001\n9781544396408\nor a title: Partial least squares structural equation modeling"});
+  const out=el("div",{style:"margin-top:12px"});
+  const go=async()=>{const lines=inp.value.split(/\n+/).map(s=>s.trim()).filter(Boolean);if(!lines.length)return;out.replaceChildren(el("div",{class:"note"},"Looking up…"));
+    const found=[],failed=[],choose=[];
+    for(const q of lines){try{const j=await post("/api/lookup",{q});if(j.choose)choose.push({q,items:j.items});else found.push(...j.items)}catch(e){failed.push(q+": "+e.message)}}
+    if(found.length)await addItems(found,`${found.length} reference(s) added.`);
+    out.replaceChildren(...failed.map(f=>el("div",{class:"note warn"},f)));
+    choose.forEach(c=>out.append(el("div",{class:"card"},el("h4",{},`Results for "${c.q}"`),...c.items.map(it=>el("div",{class:"row2",style:"justify-content:space-between;flex-wrap:nowrap;padding:6px 0;border-bottom:1px solid var(--line)"},
+      el("div",{class:"small"},el("b",{},it.title),el("br"),creators(it),", ",yearOf(it),it["container-title"]?" · "+it["container-title"]:"",it.DOI?el("span",{class:"muted"}," · doi "+it.DOI):""),
+      el("button",{class:"btn primary",onclick:async e=>{e.target.disabled=true;delete it._score;await addItems([it]);e.target.textContent="Added"}},"Add"))))));
+    if(found.length&&!failed.length&&!choose.length)WM.close("lookup")};
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||!e.shiftKey)&&!inp.value.includes("\n")){e.preventDefault();go()}});
+  WM.open("lookup","Add by DOI, ISBN, PubMed ID or Title",()=>({el:el("div",{},el("p",{class:"muted small",style:"margin-bottom:8px"},"Paste one identifier per line: DOI, ISBN, PubMed ID, arXiv ID, or a title (you then pick the right result). PolyCite fetches the full details from Crossref, PubMed, arXiv and Open Library."),inp,el("div",{class:"row2",style:"justify-content:flex-end;margin-top:8px"},el("button",{class:"btn primary",onclick:go},"Add")),out)}),{w:640,h:480});
+  setTimeout(()=>inp.focus(),30);
+}
+async function newManual(){await addItems([{type:"article-journal",title:"New reference"}],"New reference added: fill in its details on the right.");setTimeout(()=>{const t=$("#pane textarea");if(t){t.focus();t.select()}},50)}
+$("#fImport").onchange=async e=>{const fs=[...e.target.files];e.target.value="";for(const f of fs)await importFile(f)};
+async function importFile(f){const fd=new FormData();fd.append("file",f);if(S.view.kind==="col")fd.append("collection",S.view.id);
+  try{const j=await busy("Importing "+f.name,()=>api("/api/import",{method:"POST",body:fd}));await reload();S.sel=new Set(j.ids);renderList();renderPane();refreshRibbon();
+    toast(`${j.ids.length} reference(s) imported from ${j.kind}`+(j.attached?`, ${j.attached} PDF(s) attached`:"")+". Use Find Duplicates if some were already in your library.",6500)}catch(e){toast(f.name+": "+e.message,6000)}}
+$("#fPdf").onchange=e=>{const fs=[...e.target.files];e.target.value="";if(!fs.length){S.readAfterImport=false;return}importPdfs(fs)};
+async function importPdfs(fs){if(!fs.length)return;const fd=new FormData();fs.forEach(f=>fd.append("file",f));if(S.view.kind==="col")fd.append("collection",S.view.id);
+  try{const j=await busy(`Reading ${fs.length} PDF${fs.length>1?"s":""}`,()=>api("/api/pdf_import",{method:"POST",body:fd}));await reload();S.sel=new Set(j.results.map(r=>r.id));renderList();renderPane();refreshRibbon();
+    const bad=j.results.filter(r=>!r.recognised);
+    toast(`${j.results.length} PDF(s) added`+(bad.length?`; ${bad.length} could not be recognised: check their details, or use Update from DOI.`:", details filled in."),7000);
+    if(S.readAfterImport&&j.results.length)openReader(j.results[0].id)}catch(e){toast(e.message,6000)}finally{S.readAfterImport=false}}
+$("#fAttach").onchange=async e=>{const fs=[...e.target.files];e.target.value="";if(!fs.length||!S.attachTo)return;const fd=new FormData();fs.forEach(f=>fd.append("file",f));
+  await api("/api/files/"+S.attachTo,{method:"POST",body:fd});await reload();toast(`${fs.length} file(s) attached.`)};
+function askName(title,val,cb,label="Name"){const inp=el("input",{class:"in",value:val||""});
+  WM.open("ask",title,()=>({el:el("form",{onsubmit:e=>{e.preventDefault();WM.close("ask");cb(inp.value)}},el("label",{class:"muted small"},label),inp,el("div",{class:"row2",style:"justify-content:flex-end;margin-top:12px"},el("button",{type:"button",class:"btn",onclick:()=>WM.close("ask")},"Cancel"),el("button",{class:"btn primary"},"OK")))}),{w:400,h:220});
+  setTimeout(()=>{inp.focus();inp.select()},30)}
+function newFolder(parent){askName(parent?"New subfolder":"New folder","",async n=>{if(!n.trim())return;const j=await post("/api/collections",{name:n,parent:parent||null});S.cols=j.collections;if(S.sel.size&&confirm(`Add the ${S.sel.size} selected reference(s) to "${n}"?`)){await post("/api/file_into",{ids:[...S.sel],collection:j.id})}if(parent)S.open[parent]=true;reload()})}
+function renameFolder(c){askName("Rename folder",c.name,async n=>{if(!n.trim())return;await put("/api/collections/"+c.id,{name:n});reload()})}
+function folderMenu(e,c){ctx(e,[["Rename…",()=>renameFolder(c)],["New subfolder…",()=>newFolder(c.id)],["Reference list of this folder",()=>openBibliography({folder:c.id})],["Export this folder…",()=>exportMenu(null,{folder:c.id},e)],"-",["Delete folder",async()=>{if(!confirm(`Delete the folder "${c.name}"? The references stay in your library.`))return;await del("/api/collections/"+c.id);if(S.view.id===c.id)S.view={kind:"all"};reload()},"danger"]])}
+function tagMenu(e,t){ctx(e,[["Rename tag…",()=>askName("Rename tag",t,async n=>{if(!n.trim())return;await post("/api/tags",{action:"rename",old:t,new:n});S.tags.delete(t);reload()})],["Delete tag",async()=>{if(!confirm(`Remove the tag "${t}" from every reference?`))return;await post("/api/tags",{action:"delete",tag:t});S.tags.delete(t);reload()},"danger"]])}
+function addToFolderMenu(anchor){if(!S.sel.size)return;const r=anchor.getBoundingClientRect();const ids=[...S.sel];
+  const items=S.cols.length?S.cols.map(c=>[c.name,async()=>{await post("/api/file_into",{ids,collection:c.id});toast(`Added to ${c.name}.`);reload()}]):[{label:"No folders yet"}];
+  ctx({clientX:r.left,clientY:r.bottom+2},[...items,"-",["New folder…",()=>newFolder()],...(S.view.kind==="col"?[["Remove from this folder",async()=>{await post("/api/file_into",{ids,collection:S.view.id,remove:true});reload()}]]:[])])}
+async function tagSelected(){if(!await saveAll())return;if(!S.sel.size)return;askName("Add a tag to "+S.sel.size+" reference(s)","",async t=>{if(!t.trim())return;await post("/api/tags",{action:"add",ids:[...S.sel],tag:t});reload()},"Tag")}
+async function trashSel(){if(!await saveAll())return;if(!S.sel.size)return;const ids=[...S.sel];
+  if(S.view.kind==="trash"){if(!confirm(`Delete ${ids.length} reference(s) forever, with their notes and files?`))return;await post("/api/items/purge",{ids})}
+  else{await post("/api/items/trash",{ids});toast(`${ids.length} moved to the Trash. Open the Trash to restore.`)}S.sel.clear();reload()}
+function itemMenu(e){const ids=[...S.sel],one=ids.length===1?S.items.get(ids[0]):null,tr=S.view.kind==="trash";
+  ctx(e,tr?[["Restore",async()=>{await post("/api/items/trash",{ids,restore:true});reload()}],["Delete forever",()=>trashSel(),"danger"],"-",["Empty the Trash",async()=>{if(!confirm("Delete everything in the Trash forever?"))return;if(!await saveAll())return;await post("/api/trash/empty");reload()},"danger"]]:[
+    ["Copy citation",copyCitation],["Copy reference",copyReference],["Copy Word placeholder",copyPlaceholders],"-",
+    ...(one&&isPdf(one)?[["Read PDF",()=>openReader(one.id)]]:[]),...(one?[["Attach file…",()=>{S.attachTo=one.id;$("#fAttach").click()}]]:[]),
+    ["Add to folder…",()=>addToFolderMenu(e.target)],["Add tag…",tagSelected],["Star",async()=>{await post("/api/items/star",{ids,on:true});reload()}],
+    ...(ids.length>1&&ids.length<=8?[["Merge as duplicates…",()=>mergeDialog(ids)]]:[]),...(S.view.kind==="col"?[["Remove from this folder",async()=>{await post("/api/file_into",{ids,collection:S.view.id,remove:true});reload()}]]:[]),
+    "-",["Reference list of selection",()=>openBibliography({ids})],["Export selection…",()=>exportMenu(null,{ids},e)],"-",["Move to Trash",trashSel,"danger"]])}
+async function copyCitation(){if(drafts.size&&!await saveAll())return;const ids=[...S.sel];if(!ids.length)return;copyRich(citeHTML(sortByList(ids)),CP.note?"Footnote copied":"Citation copied")}
+async function copyReference(){if(drafts.size&&!await saveAll())return;const ids=[...S.sel];if(!ids.length)return;copyRich(bibEntries(ids).entries.join(""),"Reference(s) copied")}
+async function copyPlaceholders(){if(drafts.size&&!await saveAll())return;const ids=sortByList([...S.sel]);if(!ids.length)return;const ds=ids.map(i=>S.items.get(i));const t=ds.length===1?placeholder(ds[0]):"{"+ds.map(d=>placeholder(d).slice(1,-1)).join("; ")+"}";copyText(t,"Placeholder copied. Paste it into Word where the citation goes.")}
+const sortByList=ids=>VIS.map(d=>d.id).filter(i=>ids.includes(i)).concat(ids.filter(i=>!VIS.some(d=>d.id===i)));
+function exportMenu(anchor,scope,ev){const r=anchor?anchor.getBoundingClientRect():null;const pos=anchor?{clientX:r.left,clientY:r.bottom+2}:ev;
+  const ids=scope&&scope.ids?scope.ids:scope&&scope.folder?[...S.items.values()].filter(d=>!d._meta.deleted&&(d._meta.collections||[]).some(c=>[scope.folder,...descendants(scope.folder)].includes(c))).map(d=>d.id):S.sel.size?[...S.sel]:[];
+  const what=ids.length?`${ids.length} reference(s)`:"the whole library";
+  const go=async fmt=>{if(!await saveAll())return;try{const j=await post("/api/export?save=1",{format:fmt,ids,name:ids.length?"PolyCite export":"PolyCite library"});status("Saved: "+j.path);toast("Saved in Downloads: "+j.path.split(/[\\/]/).pop(),6000)}catch(e){toast(e.message)}};
+  ctx(pos,[{label:"Export "+what},["RIS (EndNote, Mendeley, Zotero)",()=>go("ris")],["BibTeX (LaTeX, Overleaf, JabRef)",()=>go("bibtex")],["CSL-JSON (Zotero, Pandoc)",()=>go("csljson")]])}
+async function backupLib(){if(!await saveAll())return;try{const j=await busy("Backing up the library",()=>post("/api/backup"));toast("Backup saved in Downloads: "+j.path.split(/[\\/]/).pop(),6000)}catch(e){toast(e.message)}}
+
+/* ================= duplicates ================= */
+async function findDuplicates(){if(!await saveAll())return;
+  const j=await busy("Looking for duplicates",()=>api("/api/duplicates"));
+  if(!j.groups.length){toast("No duplicates found.");return}
+  S.dupIds=new Set(j.groups.flat());
+  WM.open("dups",`Duplicates: ${j.groups.length} group(s)`,()=>({el:el("div",{},el("p",{class:"muted small",style:"margin-bottom:10px"},"Same DOI, or nearly the same title, year and first author. Merging keeps the most complete record, fills its empty fields from the others, and moves their notes, files, tags and folders to it."),
+    ...j.groups.map(g=>{const ds=g.map(i=>S.items.get(i)).filter(Boolean);let keep=ds[0].id;
+      return el("div",{class:"card"},el("table",{class:"t"},el("tbody",{},ds.map(d=>el("tr",{},el("td",{style:"width:28px"},el("input",{type:"radio",name:"k"+g[0],checked:d.id===keep?"":null,onchange:()=>keep=d.id,title:"Keep this one"})),
+        el("td",{},el("b",{},d.title||""),el("div",{class:"muted small"},creators(d)," · ",yearOf(d)," · ",d["container-title"]||d.publisher||""," · #",d.id,d.DOI?" · doi "+d.DOI:"",isPdf(d)?" · PDF":"")))))),
+        el("div",{class:"row2",style:"justify-content:flex-end;margin-top:6px"},el("button",{class:"btn",onclick:e=>{e.target.closest(".card").remove()}},"Not duplicates"),el("button",{class:"btn primary",onclick:async e=>{await post("/api/merge",{ids:g,keep});e.target.closest(".card").remove();reload()}},"Merge")))}))}),{w:780,h:560});
+  S.view={kind:"dups"};reload();
+}
+async function mergeDialog(ids){if(!await saveAll())return;const ds=ids.map(i=>S.items.get(i));let keep=ds[0].id;
+  WM.open("merge","Merge references",()=>({el:el("div",{},el("p",{class:"muted small"},"Choose the record to keep. Empty fields are filled from the others; notes, files, tags and folders are moved to it."),
+    el("table",{class:"t",style:"margin-top:8px"},el("tbody",{},ds.map(d=>el("tr",{},el("td",{},el("input",{type:"radio",name:"mk",checked:d.id===keep?"":null,onchange:()=>keep=d.id})),el("td",{},el("b",{},d.title),el("div",{class:"muted small"},creators(d)," · ",yearOf(d)," · #",d.id)))))),
+    el("div",{class:"row2",style:"justify-content:flex-end;margin-top:10px"},el("button",{class:"btn primary",onclick:async()=>{await post("/api/merge",{ids,keep});WM.close("merge");S.sel=new Set([keep]);reload()}},"Merge")))}),{w:640,h:380})}
+
+/* ================= styles ================= */
+async function openStyles(){
+  const idx=await styleIndex();
+  const q=el("input",{class:"in",placeholder:"Search 10,000+ styles: APA, Harvard, IEEE, Vancouver, a journal name…"});
+  const fmtSel=el("select",{class:"in",style:"width:auto"},[["","All formats"],["author-date","Author-date (Smith, 2020)"],["numeric","Numeric [1]"],["note","Footnotes"],["author","Author (MLA)"],["label","Label [Smi20]"]].map(([v,t])=>el("option",{value:v},t)));
+  const list=el("div",{class:"stylelist",style:"height:300px"}),prev=el("div",{class:"card",style:"margin-top:10px"});
+  let sel=S.style;
+  const sample=()=>{const ids=[...S.sel].slice(0,3);if(ids.length)return ids;return VIS.slice(0,2).map(d=>d.id)};
+  const preview=async id=>{sel=id;$$(".st",list).forEach(x=>x.setAttribute("aria-selected",String(x.dataset.id===id)));
+    const info=idx.find(s=>s.id===id)||{};prev.replaceChildren(el("h4",{},info.title||id),el("div",{class:"muted small"},"Loading preview…"));
+    try{const xml=await (await fetch("/api/style/"+id)).text();const def=(xml.match(/<style[^>]*default-locale="([^"]+)"/)||[])[1];const lang=S.locale||def||"en-US";await loadLocale(lang);
+      const eng=new CSL.Engine(SYS,xml,lang,!!S.locale);const ids=sample().map(String);
+      let cit="",bib="";if(ids.length){eng.updateItems(ids);cit=eng.makeCitationCluster(ids.map(i=>({id:i})));const b=eng.bibliography?eng.makeBibliography():null;bib=b?b[1].join(""):""}
+      prev.replaceChildren(el("h4",{},info.title||id,el("span",{class:"muted small",style:"font-weight:400"},(info.fmt||"")+(info.fields?" · "+info.fields.replace(/,/g,", "):""))),
+        ids.length?el("div",{},el("div",{class:"muted small"},eng.opt.xclass==="note"?"Footnote":"In-text citation"),el("div",{class:"cite",html:cit}),el("div",{class:"muted small",style:"margin-top:6px"},"Reference list"),el("div",{class:"cite",html:bib||"<i>(this style has no reference list)</i>"})):el("p",{class:"muted small"},"Add references to see a preview."))}
+    catch(e){prev.replaceChildren(el("div",{class:"note warn"},"Preview failed: "+e.message))}};
+  const draw=()=>{const t=fold(q.value).split(/\s+/).filter(Boolean),f=fmtSel.value;
+    const rank=s=>{const q=t.join(" "),ti=fold(s.title),pi=POPULAR.indexOf(s.id);return(s.id===q.replace(/ /g,"-")?0:pi>=0?1+pi/100:ti.startsWith(q)?3:fold(s.short).startsWith(q)?4:5)+(s.parent?0.5:0)+ti.length/1000};
+    let rows=t.length||f?idx.filter(s=>(!f||s.fmt===f)&&t.every(w=>fold(s.title+" "+s.short+" "+s.id).includes(w))).sort((a,b)=>rank(a)-rank(b)):[...(S.recent||[]),...POPULAR].map(id=>idx.find(s=>s.id===id)).filter(Boolean).filter((s,i,a)=>a.indexOf(s)===i);
+    const shown=rows.slice(0,300);
+    list.replaceChildren(...(t.length||f?[]:[el("div",{class:"st",style:"cursor:default;background:var(--surface-2);font-weight:600;font-size:12px"},"Recent and popular styles. Search to see all "+idx.length.toLocaleString()+".")]),
+      ...shown.map(s=>el("div",{class:"st","data-id":s.id,"aria-selected":String(s.id===sel),onclick:()=>preview(s.id),ondblclick:()=>{setStyle(s.id);WM.close("styles")}},s.title,el("small",{},[s.fmt,s.parent?"based on "+s.parent:"",s.fields].filter(Boolean).join(" · ")))),
+      rows.length>300?el("div",{class:"st muted small",style:"cursor:default"},`${rows.length-300} more: type more words to narrow the list.`):null,
+      !rows.length?el("div",{class:"st muted",style:"cursor:default"},"No style matches. Try the journal's full name or publisher."):null)};
+  q.oninput=draw;fmtSel.onchange=draw;
+  const langSel=el("select",{class:"in",style:"width:auto",title:"Language of words such as 'and', 'edited by', 'retrieved from'"},el("option",{value:""},"Language: style default"));
+  try{const L=await api("/api/locales");Object.entries(L["language-names"]).forEach(([k,v])=>{const o=el("option",{value:k},v[1]&&v[1]!==v[0]?`${v[0]} (${v[1]})`:v[0]);if(k===S.locale)o.selected=true;langSel.append(o)})}catch(e){}
+  WM.open("styles","Citation Style",()=>({el:el("div",{},el("div",{class:"row2",style:"flex-wrap:nowrap"},q,fmtSel),el("div",{style:"margin-top:8px"},list),prev),
+    tools:[langSel,el("span",{style:"flex:1"}),el("button",{class:"btn",onclick:()=>WM.close("styles")},"Cancel"),el("button",{class:"btn primary",onclick:async()=>{S.locale=langSel.value;post("/api/settings",{locale:S.locale});await setStyle(sel);WM.close("styles");toast("Citation style: "+(CP.info.title))}},"Use this style")]}),{w:780,h:680});
+  draw();preview(sel);setTimeout(()=>q.focus(),30);
+}
+
+/* ================= bibliography window ================= */
+async function openBibliography(scope){if(!await saveAll())return;
+  const ids=scope&&scope.ids?scope.ids:scope&&scope.folder?[...S.items.values()].filter(d=>!d._meta.deleted&&(d._meta.collections||[]).some(c=>[scope.folder,...descendants(scope.folder)].includes(c))).map(d=>d.id)
+    :S.sel.size>1?[...S.sel]:VIS.filter(d=>!d._meta.deleted).map(d=>d.id);
+  const name=scope&&scope.folder?(S.cols.find(c=>c.id===scope.folder)||{}).name:S.sel.size>1?"Selected references":$("#listTitle").textContent;
+  if(!ids.length)return toast("There are no references to list.");
+  const b=bibEntries(ids);
+  const html=b.entries.join("");
+  WM.open("bib",`Reference list: ${name} (${ids.length})`,()=>({el:el("div",{},el("div",{class:"muted small",style:"margin-bottom:8px"},"Style: "+CP.info.title),el("div",{class:"cite",style:"font-family:'Times New Roman',serif;font-size:15px",html})),
+    tools:[el("button",{class:"stylebtn",onclick:()=>{WM.close("bib");openStyles()}},"Change style"),el("span",{style:"flex:1"}),
+      el("button",{class:"btn",onclick:()=>copyRich(html,"Reference list copied")},"Copy"),
+      el("button",{class:"btn primary",onclick:async()=>{try{const j=await post("/api/bibliography_docx",{entries:b.entries,options:bibOptions(b.params),title:"References",name:"References - "+name});toast("Saved in Downloads: "+j.path.split(/[\\/]/).pop(),6000);if(confirm("Open the Word file now?"))post("/api/open_path",{path:j.path}).catch(e=>toast(e.message))}catch(e){toast(e.message)}}},"Save as Word")]}),{w:820,h:620});
+}
+const bibOptions=p=>({hanging:!!(p&&p.hangingindent),second_field:!!(p&&p["second-field-align"]),linespacing:(p&&p.linespacing)||1,entryspacing:(p&&p.entryspacing)||1});
+/* ================= Format Word document ================= */
+function openWord(){
+  const body=el("div",{});
+  const intro=()=>body.replaceChildren(
+    el("div",{class:"note ok",style:"margin-bottom:12px"},el("b",{},"How it works. "),"While you write in Word, put a placeholder where each citation goes. PolyCite then makes a formatted copy of your document with the citations and the reference list in the style you choose. Your original file is not changed, so you can switch styles any time."),
+    el("table",{class:"t"},el("thead",{},el("tr",{},el("th",{},"Type in Word"),el("th",{},"Becomes (APA example)"))),el("tbody",{},
+      [["{Smith, 2020}","(Smith, 2020)"],["{Smith, 2020, p. 45}","(Smith, 2020, p. 45)"],["{see Smith, 2020; Lee & Park, 2019}","(see Lee & Park, 2019; Smith, 2020)"],["{Hair et al., 2022}","(Hair et al., 2022)"],["{!Smith, 2020}","Smith (2020)  narrative"],["{-Smith, 2020}","(2020)  year only"],["{Smith, 2020 #12}","exact record #12 (use Copy Word Placeholder)"],["{Bibliography}","the reference list goes here (otherwise at the end)"]]
+      .map(([a,b])=>el("tr",{},el("td",{},el("span",{class:"kbd"},a)),el("td",{},b))))),
+    el("p",{class:"muted small",style:"margin-top:10px"},"Two references by the same author in the same year: write 2020a and 2020b in the order of their titles, or use the #number. Keep your draft with the placeholders; format again whenever you change it."),
+    el("div",{class:"row2",style:"margin-top:14px"},el("button",{class:"btn primary",onclick:()=>$("#fWord").click()},"Choose Word document (.docx)…"),el("span",{class:"muted small"},"Style: ",el("button",{class:"linkbtn",onclick:()=>openStyles()},CP.info?CP.info.title:"choose"))));
+  intro();
+  $("#fWord").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const fd=new FormData();fd.append("file",f);
+    try{const j=await busy("Reading "+f.name,()=>api("/api/word/scan",{method:"POST",body:fd}));wordReview(body,j)}catch(err){toast(err.message,6000)}};
+  WM.open("word","Format Word Document",()=>({el:body}),{w:860,h:640});
+}
+const isNumeric=()=>CP.info&&/numeric|label/.test(CP.info.fmt||"");
+function nameForText(d){const a=d.author||d.editor||[];const f=x=>x.family||x.literal||"";if(!a.length)return(d.title||"").split(/\s+/).slice(0,3).join(" ");
+  return a.length===1?f(a[0]):a.length===2?f(a[0])+" and "+f(a[1]):f(a[0])+" et al."}
+function refLabel(d){return d?`${creators(d,2)} (${yearOf(d)||"n.d."}) ${d.title||""}`.slice(0,110):"?"}
+function pickRef(cb,hint){
+  const q=el("input",{class:"in",value:hint||"",placeholder:"Search author, year or title"}),list=el("div",{class:"stylelist",style:"height:300px;margin-top:8px"});
+  const draw=()=>{const t=fold(q.value).split(/\s+/).filter(Boolean);const rows=[...S.items.values()].filter(d=>!d._meta.deleted&&t.every(w=>haystack(d).includes(w))).slice(0,100);
+    list.replaceChildren(...rows.map(d=>el("div",{class:"st",onclick:()=>{WM.close("pick");cb(d.id)}},refLabel(d),el("small",{},"#"+d.id+" · "+(d["container-title"]||d.publisher||"")))),!rows.length?el("div",{class:"st muted"},"No reference matches. Add it to your library first."):null)};
+  q.oninput=draw;WM.open("pick","Choose the reference",()=>({el:el("div",{},q,list)}),{w:620,h:460});draw();setTimeout(()=>q.focus(),30)}
+// {Smith, 2020b}: which of Smith's 2020 references is "b" depends on the citation style (each style sorts in its own
+// way), so the style in use is asked. If it prints no year letters (numeric styles), the order by title is used.
+function resolveSuffix(c){
+  try{const eng=freshEngine();eng.updateItems(c.matches.map(String));const y=String(c.year||"").slice(0,4),re=new RegExp(y+"\\s*"+c.suffix+"(?![a-z])");
+    const hit=c.matches.filter(id=>{const t=String(eng.makeCitationCluster([{id:String(id)}])).replace(/<[^>]+>/g,"");return re.test(t)});
+    if(hit.length===1)return hit[0]}catch(e){}
+  return c.suffix_guess||null}
+function wordReview(body,j){
+  const phs=j.placeholders;
+  phs.forEach(p=>p.cites.forEach(c=>{c.choice=c.matches.length===1?c.matches[0]:null;if(c.suffix&&c.matches.length>1){c._auto=true;c.choice=resolveSuffix(c)}}));
+  const tb=el("tbody",{});
+  const summary=el("div",{});
+  const draw=()=>{tb.replaceChildren();let ok=0,todo=0;
+    phs.forEach((p,pi)=>p.cites.forEach((c,ci)=>{const d=c.choice&&S.items.get(c.choice);if(d)ok++;else todo++;
+      const cell=d?el("span",{class:"ok-t"},"✓ ",el("span",{style:"font-weight:400;color:var(--text)"},refLabel(d)))
+        :c.matches.length>1?el("select",{class:"in",onchange:e=>{c._auto=false;c.choice=+e.target.value||null;draw()}},el("option",{value:""},`Choose one of ${c.matches.length} matches…`),c.matches.map(id=>el("option",{value:id},refLabel(S.items.get(id)))))
+        :el("span",{class:"bad-t"},"Not in your library ",el("button",{class:"linkbtn",onclick:()=>pickRef(id=>{c.choice=id;draw()},(c.author||"").replace(/et al\.?|&|and/g," ")+" "+(c.year||"").replace(/[a-z]$/,""))},"Choose…"));
+      tb.append(el("tr",{},ci===0?el("td",{rowspan:p.cites.length},el("span",{class:"kbd"},p.raw)):null,el("td",{},c.raw),el("td",{},cell,d&&c.matches.length!==1?el("button",{class:"linkbtn",style:"margin-left:6px",onclick:()=>pickRef(id=>{c._auto=false;c.choice=id;draw()})},"change"):null)))}));
+    summary.replaceChildren(phs.length?el("div",{class:"note "+(todo?"warn":"ok")},`${phs.length} placeholder(s) with ${ok+todo} citation(s): ${ok} matched`+(todo?`, ${todo} still need a reference (they stay as typed if you format now).`:". Ready to format."))
+      :el("div",{class:"note warn"},"No placeholders such as {Smith, 2020} were found in this document."),
+      el("div",{class:"muted small",style:"margin-top:6px"},j.has_bib_placeholder?"The reference list will replace {Bibliography}.":"No {Bibliography} placeholder: the reference list will be added at the end."))};
+  const heading=el("input",{class:"in",value:"References",style:"width:200px"});
+  body.replaceChildren(el("div",{class:"row2",style:"justify-content:space-between;margin-bottom:8px"},el("b",{},j.name),el("button",{class:"linkbtn",onclick:()=>$("#fWord").click()},"Choose another document")),summary,
+    el("div",{style:"max-height:330px;overflow:auto;margin-top:10px;border:1px solid var(--line);border-radius:7px"},el("table",{class:"t"},el("thead",{},el("tr",{},el("th",{},"Placeholder"),el("th",{},"Citation"),el("th",{},"Reference"))),tb)),
+    el("div",{class:"form",style:"margin-top:14px"},el("label",{},"Citation style"),el("div",{},el("button",{class:"stylebtn",onclick:()=>openStyles()},CP.info.title),el("div",{class:"muted small",style:"margin-top:4px"},CP.note?"This style uses footnotes: PolyCite creates real Word footnotes.":"")),
+      el("label",{},"Heading of the list",el("small",{},"used when there is no {Bibliography}")),heading),
+    el("div",{class:"row2",style:"justify-content:flex-end;margin-top:14px"},el("button",{class:"btn primary",disabled:phs.length?null:"",onclick:()=>formatWord(j,phs,heading.value)},"Format and save the new document")));
+  draw();
+}
+async function formatWord(j,phs,heading){
+  phs.forEach(p=>p.cites.forEach(c=>{if(c._auto)c.choice=resolveSuffix(c)}));  // the style may have been changed in this window
+  const eng=freshEngine(),cited=new Set(),pre=[],out=[];
+  phs.forEach(p=>p.cites.forEach(c=>{if(c.choice)cited.add(String(c.choice))}));
+  eng.updateItems([...cited]);
+  for(let i=0;i<phs.length;i++){const p=phs[i];
+    const items=p.cites.filter(c=>c.choice).map(c=>{const o={id:String(c.choice)};if(c.locator_value){o.locator=c.locator_value;o.label=c.label||"page"}if(c.prefix)o.prefix=c.prefix+" ";if(c.suppress||(c.narrative&&!CP.note&&!isNumeric()))o["suppress-author"]=true;return o});
+    if(!items.length){out[i]={raw:p.raw};continue}
+    const citation={citationID:"c"+i,citationItems:items,properties:{noteIndex:CP.note?i+1:0}};
+    try{const r=eng.processCitationCluster(citation,pre.slice(),[]);pre.push(["c"+i,CP.note?i+1:0]);r[1].forEach(([idx,str,cid])=>{const k=+String(cid||pre[idx][0]).slice(1);out[k]=Object.assign(out[k]||{},{html:str})})}
+    catch(e){out[i]={raw:p.raw}}
+    const nar=p.cites.length===1&&p.cites[0].narrative&&p.cites[0].choice;
+    if(nar){const d=S.items.get(p.cites[0].choice);let au=CP.note||isNumeric()?"":citeHTML([d.id],{authorOnly:true});if(!au||/NO_PRINTED_FORM/.test(au))au=esc(nameForText(d));out[i].author=au}
+  }
+  const citations=phs.map((p,i)=>{const o=out[i]||{raw:p.raw};if(o.raw)return{html:esc(o.raw),note:false};return{html:o.html,pre:o.author||"",note:CP.note,glue:/^\s*<sup>/.test(o.html)}});
+  let bib=[],params={};if(eng.bibliography&&cited.size){const b=eng.makeBibliography();if(b){bib=b[1];params=b[0]}}
+  try{const r=await busy("Formatting the document",()=>post("/api/word/format",{token:j.token,citations,bibliography:bib,options:{...bibOptions(params),heading}}));
+    WM.open("wordDone","Document formatted",()=>({el:el("div",{},el("div",{class:"note ok"},"Saved in your Downloads folder:",el("br"),el("b",{},r.path)),
+      el("p",{class:"muted small",style:"margin-top:10px"},"Your original document still has the placeholders. Keep writing in it and format again whenever you need a new version, in this or any other style."),
+      el("div",{class:"row2",style:"justify-content:flex-end;margin-top:14px"},el("button",{class:"btn",onclick:()=>WM.close("wordDone")},"Close"),el("button",{class:"btn primary",onclick:()=>{post("/api/open_path",{path:r.path}).catch(e=>toast(e.message));WM.close("wordDone")}},"Open in Word")))}),{w:560,h:300})}
+  catch(e){toast(e.message,6000)}
+}
+
+/* ================= tags on highlights and notes ================= */
+let TAGS_KNOWN=new Set();
+function normTags(v){return[...new Set(String(v||"").split(/[,;]+/).map(t=>t.trim().replace(/^#/,"").replace(/\s+/g," ")).filter(Boolean))].slice(0,30)}
+function tagChips(tags,onClick){const t=tags||[];return el("div",{class:"tgs"},t.map(x=>el("span",{class:"tg",title:onClick?"Show everything tagged "+x:x,onclick:onClick?e=>{e.stopPropagation();onClick(x)}:null},"#"+x)))}
+function tagInput(init){
+  const inp=el("input",{class:"in",placeholder:"e.g. method, gap, quote — separate with commas",list:"tagList",value:(init||[]).join(", ")});
+  let dl=$("#tagList");if(!dl){dl=el("datalist",{id:"tagList"});document.body.append(dl)}
+  dl.replaceChildren(...[...TAGS_KNOWN].sort().map(t=>el("option",{value:t})));
+  return{el:inp,get:()=>normTags(inp.value)}}
+/* a small editor for a highlight's or page note's comment and tags */
+function annEditor(title,init,at,commit){
+    const key=Symbol(title);
+    const c=el("textarea",{class:"in",rows:4,placeholder:"Your comment (optional)"},init.comment||""),tg=tagInput(init.tags||[]);
+    const box=el("div",{class:"annedit",role:"dialog","aria-label":title},el("b",{},title),c,el("label",{class:"muted small",style:"margin-top:6px;display:block"},"Tags"),tg.el,
+      el("div",{class:"row2",style:"justify-content:flex-end;margin-top:8px"},el("button",{class:"btn",onclick:()=>cancel()},"Cancel"),el("button",{class:"btn primary",onclick:()=>save()},"Save")));
+    const done=()=>{box.remove();document.removeEventListener("keydown",k,true)};
+    const cancel=()=>{if(!writing.has(key)){forget(key);done()}};
+    const mark=()=>stage(key,{save:async()=>{
+      c.disabled=tg.el.disabled=true;
+      try{await commit({comment:c.value.trim(),tags:tg.get()})}finally{c.disabled=tg.el.disabled=false}
+    },done});
+    const save=()=>{if(!writing.has(key)){mark();saveOne(key)}};
+    c.oninput=tg.el.oninput=mark;
+    if(title.startsWith("Highlight")&&!Object.hasOwn(init,"comment"))mark();
+    const k=e=>{if(e.key==="Escape"){e.stopPropagation();cancel()}else if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();save()}};
+    document.addEventListener("keydown",k,true);document.body.append(box);
+    const r=box.getBoundingClientRect();const x=at?Math.min(innerWidth-r.width-10,Math.max(10,at.x)):(innerWidth-r.width)/2,y=at?Math.min(innerHeight-r.height-10,Math.max(10,at.y)):(innerHeight-r.height)/3;
+    box.style.left=x+"px";box.style.top=y+"px";(init.focusTags?tg.el:c).focus()}
+
+/* ================= PDF reader: highlights, page notes, tags, search, summary ================= */
+let PDFJS=null;
+async function pdfLib(){if(!PDFJS){PDFJS=await import("/vendor/pdf.min.mjs");PDFJS.GlobalWorkerOptions.workerSrc="/vendor/pdf.worker.min.mjs"}return PDFJS}
+const HL=[["#FFE066","Yellow"],["#8CE99A","Green"],["#74C0FC","Blue"],["#FFA8D5","Pink"],["#FFC078","Orange"]];
+const NOTE_COLOR="#FFD43B";
+async function openReader(itemId,fileId,focusId){
+  const d=S.items.get(itemId);if(!d)return toast("This reference is no longer in the library.");
+  const f=(d._meta.files||[]).find(x=>fileId?x.id===fileId:x.pdf);if(!f)return toast("This reference has no PDF.");
+  const lib=await pdfLib();
+  const R={scale:1.3,pages:[],anns:[],fid:f.id,ftag:"",fcol:"",placing:false,q:"",hits:[],hitAt:-1,texts:{}};
+  const pagesBox=el("div",{class:"pages"}),side=el("div",{class:"annside"});
+  const pageIn=el("input",{class:"in pgin",value:"1",title:"Go to page (type a number, then Enter)"}),pageTot=el("span",{class:"muted small"});
+  const findIn=el("input",{class:"in",style:"width:170px",placeholder:"Find in this PDF",title:"Type a word, then Enter (Shift+Enter: previous)"}),findN=el("span",{class:"muted small",style:"min-width:70px"});
+  const noteBtn=el("button",{class:"btn",title:"Add a note anywhere on a page: click this, then click the place on the page",onclick:()=>{R.placing=!R.placing;noteBtn.classList.toggle("on",R.placing);pagesBox.classList.toggle("placing",R.placing);if(R.placing)toast("Click the place on the page for your note. Esc cancels.",3000)}},"📝 Page note");
+  const reader=el("div",{class:"reader"},pagesBox,side);
+  const id="reader";
+  WM.open(id,"PDF: "+(d.title||f.title),()=>({el:reader,tools:[
+    el("button",{class:"btn",onclick:()=>zoom(1/1.15),title:"Zoom out"},"−"),el("button",{class:"btn",onclick:()=>zoom(1.15),title:"Zoom in"},"+"),el("button",{class:"btn",onclick:()=>fitWidth()},"Fit width"),
+    el("span",{class:"muted small"},"Page"),pageIn,pageTot,el("span",{class:"tsep"}),findIn,findN,el("span",{class:"tsep"}),noteBtn,
+    el("span",{style:"flex:1"}),el("button",{class:"btn",title:"Open the PDF in another program",onclick:()=>post(`/api/file/${f.id}/open`).catch(e=>toast(e.message))},"Open in other app")],pad:0}),{w:Math.min(innerWidth-30,1360),h:innerHeight-30,x:15,y:15});
+  const w=WM.wins[id];w.node.querySelector(".win-body").style.padding="0";
+  let doc;try{doc=await lib.getDocument({url:"/api/file/"+f.id,cMapUrl:"/vendor/cmaps/",cMapPacked:true,standardFontDataUrl:"/vendor/standard_fonts/"}).promise}catch(e){pagesBox.append(el("div",{class:"note warn",style:"margin:20px"},"This PDF could not be opened: "+e.message));return}
+  const j=await api("/api/annotations/"+f.id);R.anns=j.annotations;R.anns.forEach(a=>(a.tags||[]).forEach(t=>TAGS_KNOWN.add(t)));
+  for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const vp=pg.getViewport({scale:1});
+    const box=el("div",{class:"page","data-p":i});const hl=el("div",{class:"hl-layer"});box.append(hl);pagesBox.append(box);R.pages.push({pg,vp,box,hl,done:false})}
+  pageTot.textContent="of "+R.pages.length;
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const p=R.pages[+e.target.dataset.p-1];if(!p.done)renderPage(p)}}),{root:pagesBox,rootMargin:"800px 0px"});
+  const layout=()=>R.pages.forEach(p=>{p.box.style.width=p.vp.width*R.scale+"px";p.box.style.height=p.vp.height*R.scale+"px";drawHL(p)});
+  const fitWidth=()=>{R.scale=Math.max(.5,(pagesBox.clientWidth-40)/R.pages[0].vp.width);rerender()};
+  const zoom=k=>{R.scale=Math.min(4,Math.max(.4,R.scale*k));rerender()};
+  const rerender=()=>{R.pages.forEach(p=>{p.done=false;$$("canvas,.textLayer",p.box).forEach(x=>x.remove())});layout();R.pages.forEach(p=>{io.unobserve(p.box);io.observe(p.box)})};
+  const goPage=n=>{const p=R.pages[Math.max(1,Math.min(R.pages.length,n))-1];if(p)pagesBox.scrollTop=p.box.offsetTop-10};
+  pageIn.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();goPage(parseInt(pageIn.value,10)||1)}e.stopPropagation()});
+  async function renderPage(p){p.done=true;const vp=p.pg.getViewport({scale:R.scale}),dpr=window.devicePixelRatio||1;
+    const c=el("canvas");c.width=Math.floor(vp.width*dpr);c.height=Math.floor(vp.height*dpr);c.style.width=vp.width+"px";c.style.height=vp.height+"px";p.box.prepend(c);
+    await p.pg.render({canvasContext:c.getContext("2d"),viewport:vp,transform:dpr!==1?[dpr,0,0,dpr,0,0]:null}).promise.catch(()=>{});
+    const tl=el("div",{class:"textLayer"});p.box.style.setProperty("--scale-factor",R.scale);p.box.style.setProperty("--total-scale-factor",R.scale);p.box.style.setProperty("--user-unit","1");p.box.append(tl);
+    try{const t=new lib.TextLayer({textContentSource:p.pg.streamTextContent(),container:tl,viewport:vp});await t.render()}catch(e){}
+    markHits(p);
+    tl.addEventListener("mousedown",()=>tl.classList.add("selecting"));
+    tl.addEventListener("mouseup",e=>{tl.classList.remove("selecting");setTimeout(()=>selectionToHighlight(p,e),10)})}
+  const visible=a=>(!R.ftag||(a.tags||[]).includes(R.ftag))&&(!R.fcol||a.color===R.fcol);
+  function drawHL(p){const n=+p.box.dataset.p;
+    p.hl.replaceChildren(...R.anns.filter(a=>a.page===n).flatMap(a=>a.kind==="note"
+      ?[el("div",{class:"pin"+(visible(a)?"":" dim"),"data-a":a.id,title:(a.comment||"Page note")+((a.tags||[]).length?"\n#"+a.tags.join(" #"):""),style:`left:${a.rects[0][0]*100}%;top:${a.rects[0][1]*100}%`,onclick:e=>{e.stopPropagation();focusAnn(a.id,true)}},"📝")]
+      :a.rects.map(r=>el("div",{class:"hl"+(visible(a)?"":" dim"),"data-a":a.id,title:(a.comment||a.text)+((a.tags||[]).length?"\n#"+a.tags.join(" #"):""),style:`left:${r[0]*100}%;top:${r[1]*100}%;width:${r[2]*100}%;height:${r[3]*100}%;background:${a.color}`,onclick:()=>focusAnn(a.id,true)}))))}
+  /* a page note: click on the page while "Page note" is on */
+  pagesBox.addEventListener("click",async e=>{if(!R.placing)return;const box=e.target.closest(".page");if(!box)return;e.preventDefault();e.stopPropagation();
+    R.placing=false;noteBtn.classList.remove("on");pagesBox.classList.remove("placing");
+    const pr=box.getBoundingClientRect(),x=(e.clientX-pr.left)/pr.width,y=(e.clientY-pr.top)/pr.height;
+    annEditor("Note on page "+box.dataset.p,{},{x:e.clientX+12,y:e.clientY-20},async v=>{
+    if(!v.comment&&!v.tags.length)throw Error("Enter note text or tags.");
+    const r=await post("/api/annotations/"+f.id,{kind:"note",page:+box.dataset.p,color:NOTE_COLOR,text:"",comment:v.comment,tags:v.tags,rects:[[Math.min(.97,x),Math.min(.97,y),0,0]]});
+    R.anns=r.annotations;v.tags.forEach(t=>TAGS_KNOWN.add(t));R.pages.forEach(drawHL);drawSide()})},true);
+  function selectionToHighlight(p,e){if(R.placing)return;const s=getSelection();if(!s||s.isCollapsed)return;const text=s.toString().replace(/\s+/g," ").trim();if(text.length<2)return;
+    const pr=p.box.getBoundingClientRect();const rects=[...s.getRangeAt(0).getClientRects()].filter(r=>r.width>1&&r.height>1&&r.top>=pr.top-2&&r.bottom<=pr.bottom+2)
+      .map(r=>[(r.left-pr.left)/pr.width,(r.top-pr.top)/pr.height,r.width/pr.width,r.height/pr.height]);
+    if(!rects.length)return;
+    const merged=[];rects.sort((a,b)=>a[1]-b[1]||a[0]-b[0]).forEach(r=>{const m=merged.find(x=>Math.abs(x[1]-r[1])<.004&&Math.abs(x[3]-r[3])<.006&&r[0]<=x[0]+x[2]+.01);if(m){const x1=Math.min(m[0],r[0]),x2=Math.max(m[0]+m[2],r[0]+r[2]);m[0]=x1;m[2]=x2-x1}else merged.push([...r])});
+    const pop=el("div",{class:"hlpop",style:`left:${Math.min(innerWidth-430,e.clientX)}px;top:${Math.max(10,e.clientY-50)}px`},
+      ...HL.map(([c,n])=>el("span",{class:"sw",title:"Highlight "+n.toLowerCase(),style:"background:"+c,onclick:()=>save(c)})),
+      el("button",{class:"btn",style:"height:26px",title:"Highlight and add a comment and tags",onclick:()=>save(HL[0][0],true)},"+ Comment & tags"),
+      el("button",{class:"btn",style:"height:26px",onclick:()=>{copyText(`“${text}” (p. ${p.box.dataset.p})`,"Quote copied with the page number.");pop.remove()}},"Copy quote"));
+    document.body.append(pop);const off=ev=>{if(!pop.contains(ev.target)){pop.remove();document.removeEventListener("mousedown",off,true)}};setTimeout(()=>document.addEventListener("mousedown",off,true),0);
+    async function save(color,more){pop.remove();s.removeAllRanges();let v={comment:"",tags:[]};
+      const commit=async v=>{
+      const r=await post("/api/annotations/"+f.id,{page:+p.box.dataset.p,color,text,comment:v.comment,tags:v.tags,rects:merged});R.anns=r.annotations;v.tags.forEach(t=>TAGS_KNOWN.add(t));drawHL(p);drawSide()};if(more)annEditor("Highlight on page "+p.box.dataset.p,{},{x:e.clientX,y:e.clientY+16},commit);else await commit(v)}}
+  function focusAnn(aid,fromPage){const a=R.anns.find(x=>x.id===aid);if(!a)return;const p=R.pages[a.page-1];
+    if(!fromPage)pagesBox.scrollTop=p.box.offsetTop+a.rects[0][1]*p.box.offsetHeight-80;
+    $$(`[data-a="${aid}"]`,pagesBox).forEach(h=>{h.classList.add("flash");setTimeout(()=>h.classList.remove("flash"),1200)});
+    const card=side.querySelector(`.ann[data-a="${aid}"]`);if(card){card.scrollIntoView({block:"nearest"});card.classList.add("flash");setTimeout(()=>card.classList.remove("flash"),1200)}}
+  async function editAnn(a,at){annEditor(a.kind==="note"?"Note on page "+a.page:"Highlight on page "+a.page,{comment:a.comment,tags:a.tags},at,async v=>{
+    const r=await post("/api/annotations/"+f.id,{id:a.id,color:a.color,comment:v.comment,tags:v.tags});R.anns=r.annotations;v.tags.forEach(t=>TAGS_KNOWN.add(t));R.pages.forEach(drawHL);drawSide()})}
+  function drawSide(){
+    const tags=[...new Set(R.anns.flatMap(a=>a.tags||[]))].sort(),cols=[...new Set(R.anns.filter(a=>a.kind!=="note").map(a=>a.color))];
+    if(R.ftag&&!tags.includes(R.ftag))R.ftag="";
+    const shown=R.anns.filter(visible);
+    const sumBtn=el("button",{class:"btn",title:"Save the highlights and notes of this PDF as a Word or PDF file",onclick:e=>summaryMenu(e.currentTarget,()=>sectionsFor([d.id],a=>a.attachment_id===f.id&&visible(a),!R.ftag&&!R.fcol),"Highlights - "+shortRef(d))},"Summary ▾");
+    side.replaceChildren(...[
+      el("div",{class:"row2",style:"justify-content:space-between;margin-bottom:6px;flex-wrap:nowrap"},el("b",{style:"font:700 14px var(--font-display)"},`Highlights & notes (${R.anns.length})`),R.anns.length?sumBtn:null),
+      R.anns.length?el("div",{class:"row2",style:"gap:4px;margin-bottom:8px;flex-wrap:wrap"},
+        el("button",{class:"chipbtn"+(!R.ftag&&!R.fcol?" on":""),onclick:()=>{R.ftag="";R.fcol="";R.pages.forEach(drawHL);drawSide()}},"All"),
+        ...cols.map(c=>el("button",{class:"chipbtn dotc"+(R.fcol===c?" on":""),title:"Only this colour",style:"--c:"+c,onclick:()=>{R.fcol=R.fcol===c?"":c;R.pages.forEach(drawHL);drawSide()}},"")),
+        ...tags.map(t=>el("button",{class:"chipbtn"+(R.ftag===t?" on":""),onclick:()=>{R.ftag=R.ftag===t?"":t;R.pages.forEach(drawHL);drawSide()}},"#"+t))):null,
+      ...(shown.length?shown.map(a=>el("div",{class:"ann"+(a.kind==="note"?" pnote":""),"data-a":a.id,style:"border-left-color:"+a.color,onclick:()=>focusAnn(a.id)},
+          el("div",{class:"m"},(a.kind==="note"?"📝 Note · page ":"Page ")+a.page,el("span",{},
+            el("button",{class:"linkbtn",onclick:e=>{e.stopPropagation();editAnn(a,{x:e.clientX-300,y:e.clientY+10})}},"comment & tags")," · ",
+            a.kind!=="note"?el("button",{class:"linkbtn",onclick:e=>{e.stopPropagation();copyText(`“${a.text}” (p. ${a.page})`,"Quote copied.")}},"copy"):null,a.kind!=="note"?" · ":null,
+            el("button",{class:"linkbtn",style:"color:var(--bad)",onclick:async e=>{e.stopPropagation();if(!confirm(a.kind==="note"?"Delete this note?":"Delete this highlight?"))return;await del("/api/annotation/"+a.id);R.anns=R.anns.filter(x=>x.id!==a.id);R.pages.forEach(drawHL);drawSide()}},"delete"))),
+          a.kind!=="note"?el("q",{},a.text):null,a.comment?el("div",{class:"c"},a.comment):null,tagChips(a.tags,t=>{R.ftag=t;R.fcol="";R.pages.forEach(drawHL);drawSide()})))
+        :[el("p",{class:"muted small"},R.anns.length?"Nothing with this tag or colour.":"Select text in the PDF, then pick a colour; “+ Comment & tags” adds a comment and tags such as method, gap or quote. 📝 Page note puts a note anywhere on a page. Everything is saved in your library: find it later in Notes & Highlights.")]),
+      R.anns.length?el("div",{class:"row2",style:"margin-top:8px"},el("button",{class:"btn",title:"Put all highlights and comments into a note of this reference",onclick:async()=>{const txt=R.anns.map(a=>(a.kind==="note"?`[Note, p. ${a.page}] `:`“${a.text}” (p. ${a.page})`)+(a.comment?`\n   → ${a.comment}`:"")+((a.tags||[]).length?`\n   #${a.tags.join(" #")}`:"")).join("\n\n");
+        await post("/api/notes",{item_id:d.id,html:`Highlights from ${f.title}\n\n`+txt});toast("Highlights saved as a note of this reference.");reload()}},"Save as note")):null].filter(Boolean))}
+  /* find in the PDF */
+  async function pageText(i){if(R.texts[i]!=null)return R.texts[i];try{const tc=await R.pages[i].pg.getTextContent();R.texts[i]=tc.items.map(x=>x.str+(x.hasEOL?" ":"")).join("").replace(/\s+/g," ").toLowerCase()}catch(e){R.texts[i]=""}return R.texts[i]}
+  function markHits(p){const q=R.q;$$(".textLayer span",p.box).forEach(s=>{const t=(s.textContent||"").toLowerCase();s.classList.toggle("hit",!!q&&!s.children.length&&(t.includes(q)||(q.length>3&&t.trim().length>2&&q.includes(t.trim()))))})}
+  async function find(dir){const q=findIn.value.trim().toLowerCase();
+    if(q!==R.q){R.q=q;R.hits=[];R.hitAt=-1;if(q){findN.textContent="searching…";for(let i=0;i<R.pages.length;i++){const t=await pageText(i);let k=t.indexOf(q);while(k>=0){R.hits.push(i);k=t.indexOf(q,k+1)}}}R.pages.forEach(p=>{if(p.done)markHits(p)})}
+    if(!q){findN.textContent="";return}if(!R.hits.length){findN.textContent="not found";return}
+    R.hitAt=(R.hitAt+dir+R.hits.length)%R.hits.length;findN.textContent=`${R.hitAt+1} of ${R.hits.length}`;
+    const p=R.pages[R.hits[R.hitAt]];pagesBox.scrollTop=p.box.offsetTop-10;if(!p.done)await renderPage(p);markHits(p);
+    const h=p.box.querySelector(".textLayer span.hit");if(h){$$(".textLayer span.now",pagesBox).forEach(x=>x.classList.remove("now"));h.classList.add("now");pagesBox.scrollTop=Math.max(0,p.box.offsetTop+h.offsetTop-pagesBox.clientHeight/3)}}
+  findIn.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();find(e.shiftKey?-1:1)}else if(e.key==="Escape"){findIn.value="";find(1)}e.stopPropagation()});
+  w.node.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="f"){e.preventDefault();e.stopPropagation();findIn.focus();findIn.select()}
+    if(e.key==="Escape"&&R.placing){e.stopPropagation();R.placing=false;noteBtn.classList.remove("on");pagesBox.classList.remove("placing")}},true);
+  pagesBox.addEventListener("scroll",()=>{const top=pagesBox.scrollTop+pagesBox.clientHeight/3;const p=R.pages.findIndex(p=>p.box.offsetTop+p.box.offsetHeight>top);if(document.activeElement!==pageIn)pageIn.value=String(p+1)});
+  R.scale=Math.max(.6,Math.min(1.6,(pagesBox.clientWidth-40)/R.pages[0].vp.width));layout();R.pages.forEach(p=>io.observe(p.box));drawSide();
+  if(focusId){const a=R.anns.find(x=>x.id===focusId);if(a){setTimeout(()=>focusAnn(a.id),60)}}
+  return R;
+}
+
+/* ================= summaries (Word or PDF) ================= */
+function shortRef(d){const a=(d.author||d.editor||[]);let who=a.length?(a[0].family||a[0].literal||""):"";if(a.length===2)who+=" & "+(a[1].family||a[1].literal||"");else if(a.length>2)who+=" et al.";
+  return((who?who+" ":"")+(yearOf(d)||"")).trim()||String(d.title||"Reference").slice(0,40)}
+let NB=null;   /* the library's highlights and notes, loaded when a summary or the Notes & Highlights window needs them */
+async function loadNotebook(){NB=await api("/api/notebook");NB.annotations.forEach(a=>(a.tags||[]).forEach(t=>TAGS_KNOWN.add(t)));NB.notes.forEach(n=>(n.tags||[]).forEach(t=>TAGS_KNOWN.add(t)));return NB}
+function refHTML(d){try{const b=bibEntries([d.id]);if(b.entries&&b.entries[0])return b.entries[0].replace(/<\/?div[^>]*>/g,"").trim()}catch(e){}
+  return esc(`${creators(d,9)} (${yearOf(d)||"n.d."}). ${d.title||""}. ${d["container-title"]||d.publisher||""}`)}
+/* sections of a summary: the references in ids (in that order), their highlights that pass `keep`, and their notes */
+async function sectionsFor(ids,keep,withNotes=true,keepNote){await loadNotebook();
+  const files=new Map();S.items.forEach(d=>(d._meta.files||[]).forEach(f=>files.set(f.id,f.title)));
+  return ids.map(id=>S.items.get(id)).filter(Boolean).map(d=>({ref_html:refHTML(d),title:d.title||"",
+      file:[...new Set(NB.annotations.filter(a=>a.item_id===d.id&&keep(a)).map(a=>files.get(a.attachment_id)||a.file_title))].join(", "),
+      entries:NB.annotations.filter(a=>a.item_id===d.id&&keep(a)).map(a=>({kind:a.kind,page:a.page,color:a.color,text:a.text,comment:a.comment,tags:a.tags})),
+      notes:withNotes?NB.notes.filter(n=>n.item_id===d.id&&(!keepNote||keepNote(n))).map(n=>({text:n.html,tags:n.tags})):[]}))
+    .filter(s=>s.entries.length||s.notes.length)}
+function summaryMenu(btn,getSections,name){const r=btn.getBoundingClientRect();
+  ctx({clientX:r.left,clientY:r.bottom+3},[{label:"Save a summary of the highlights and notes"},["Word document (.docx)",()=>saveSummary(getSections,name,"docx")],["PDF document (.pdf)",()=>saveSummary(getSections,name,"pdf")]])}
+async function saveSummary(getSections,name,format){
+  try{const sections=await getSections();if(!sections.length)return toast("There are no highlights or notes to put in a summary.");
+    const j=await busy("Making the summary",()=>post("/api/summary",{format,sections,name,title:name.replace(/^Highlights - /,"Highlights and notes: ")}));
+    notice(`Summary saved in Downloads: ${j.path.split(/[\\/]/).pop()}`+(j.warning?" — "+j.warning:""),!!j.warning,[["Open",()=>post("/api/open_path",{path:j.path}).catch(e=>toast(e.message))]])}
+  catch(e){toast(e.message,6000)}}
+
+/* ================= Notes & Highlights: everything in one place ================= */
+async function openNotebook(){
+  try{await loadNotebook()}catch(e){return toast(e.message,5000)}
+  const F={q:"",tag:"",col:"",scope:S.sel.size?"sel":"all",kind:"all"};
+  const qIn=el("input",{class:"in",placeholder:"Search highlights, comments and notes",style:"flex:1;min-width:180px"});qIn.oninput=()=>{F.q=fold(qIn.value);draw()};
+  const scope=el("select",{class:"in",style:"width:auto"},[["all","Whole library"],["sel","Selected references"],["view","References in the current list"]].map(([v,t])=>{const o=el("option",{value:v},t);if(v===F.scope)o.selected=true;return o}));scope.onchange=()=>{F.scope=scope.value;draw()};
+  const kind=el("select",{class:"in",style:"width:auto"},[["all","Highlights and notes"],["hl","Highlights only"],["pn","Page notes only"],["notes","Notes only"]].map(([v,t])=>el("option",{value:v},t)));kind.onchange=()=>{F.kind=kind.value;draw()};
+  const chips=el("div",{class:"row2",style:"gap:4px;flex-wrap:wrap;margin:8px 0"}),list=el("div",{class:"nblist"}),count=el("span",{class:"muted small"});
+  const inScope=id=>F.scope==="all"?true:F.scope==="sel"?S.sel.has(id):visible().some(d=>d.id===id);
+  const okA=a=>inScope(a.item_id)&&(F.kind==="all"||(F.kind==="hl"&&a.kind!=="note")||(F.kind==="pn"&&a.kind==="note"))&&(!F.tag||(a.tags||[]).includes(F.tag))&&(!F.col||a.color===F.col)&&(!F.q||fold([a.text,a.comment,(a.tags||[]).join(" ")].join(" ")).includes(F.q));
+  const okN=n=>inScope(n.item_id)&&(F.kind==="all"||F.kind==="notes")&&!F.col&&(!F.tag||(n.tags||[]).includes(F.tag))&&(!F.q||fold(n.html+" "+(n.tags||[]).join(" ")).includes(F.q));
+  const itemOrder=()=>{const ids=[...new Set([...NB.annotations.filter(okA).map(a=>a.item_id),...NB.notes.filter(okN).map(n=>n.item_id)])].filter(i=>S.items.has(i));
+    return ids.sort((a,b)=>fold(creators(S.items.get(a),9)).localeCompare(fold(creators(S.items.get(b),9)))||(yearOf(S.items.get(a))||"").localeCompare(yearOf(S.items.get(b))||""))};
+  function draw(){
+    const tags=[...new Set([...NB.annotations.flatMap(a=>a.tags||[]),...NB.notes.flatMap(n=>n.tags||[])])].sort((a,b)=>a.localeCompare(b));
+    const cols=[...new Set(NB.annotations.filter(a=>a.kind!=="note").map(a=>a.color))];
+    chips.replaceChildren(el("button",{class:"chipbtn"+(!F.tag&&!F.col?" on":""),onclick:()=>{F.tag="";F.col="";draw()}},"All tags"),
+      ...cols.map(c=>el("button",{class:"chipbtn dotc"+(F.col===c?" on":""),style:"--c:"+c,title:"Only this colour",onclick:()=>{F.col=F.col===c?"":c;draw()}},"")),
+      ...tags.map(t=>el("button",{class:"chipbtn"+(F.tag===t?" on":""),onclick:()=>{F.tag=F.tag===t?"":t;draw()}},"#"+t)));
+    const ids=itemOrder();let nA=0,nN=0;
+    list.replaceChildren(...(ids.length?ids.map(id=>{const d=S.items.get(id),A=NB.annotations.filter(a=>a.item_id===id&&okA(a)),N=NB.notes.filter(n=>n.item_id===id&&okN(n));nA+=A.length;nN+=N.length;
+      return el("div",{class:"nbref"},el("div",{class:"nbh",title:"Show this reference in the library",onclick:()=>{S.sel=new Set([id]);renderList();renderPane();refreshRibbon()}},el("b",{},shortRef(d)),el("span",{}," · "+(d.title||""))),
+        ...A.map(a=>el("div",{class:"ann"+(a.kind==="note"?" pnote":""),style:"border-left-color:"+a.color,title:"Open the PDF at this place",onclick:()=>openReader(id,a.attachment_id,a.id)},
+          el("div",{class:"m"},(a.kind==="note"?"📝 Note · page ":"Page ")+a.page,el("span",{},el("button",{class:"linkbtn",onclick:e=>{e.stopPropagation();copyText(a.kind==="note"?a.comment:`“${a.text}” (${shortRef(d)}, p. ${a.page})`,"Copied.")}},"copy"))),
+          a.kind!=="note"?el("q",{},a.text):null,a.comment?el("div",{class:"c"},a.comment):null,tagChips(a.tags,t=>{F.tag=t;draw()}))),
+        ...N.map(n=>el("div",{class:"ann nnote",style:"border-left-color:var(--action)",title:"Show this note",onclick:()=>{S.sel=new Set([id]);S.ptab="notes";renderList();renderPane();refreshRibbon()}},
+          el("div",{class:"m"},"Note · "+new Date(n.modified*1000).toLocaleDateString(),el("span",{},el("button",{class:"linkbtn",onclick:e=>{e.stopPropagation();copyText(strip(n.html),"Note copied.")}},"copy"))),
+          el("div",{class:"c",style:"white-space:pre-wrap"},strip(n.html).slice(0,600)),tagChips(n.tags,t=>{F.tag=t;draw()}))))})
+      :[el("div",{class:"note",style:"margin:20px"},NB.annotations.length||NB.notes.length?"Nothing matches. Clear the search or choose another tag.":"No highlights or notes yet. Open a PDF (double-click a reference with a PDF), select text and pick a colour. Add tags such as method, gap or quote, to find them here later.")]));
+    count.textContent=`${ids.length} reference(s) · ${nA} highlight(s) and page note(s) · ${nN} note(s)`}
+  const getSecs=()=>sectionsFor(itemOrder(),okA,true,okN);
+  WM.open("notebook","Notes & Highlights",()=>({el:el("div",{class:"nbook"},el("div",{class:"row2",style:"flex-wrap:wrap;gap:6px"},qIn,scope,kind),chips,list),
+    tools:[count,el("span",{style:"flex:1"}),el("button",{class:"btn",title:"Reload",onclick:async()=>{await loadNotebook();draw()}},"Refresh"),
+      el("button",{class:"btn primary",title:"Save what is shown as a Word or PDF file",onclick:e=>summaryMenu(e.currentTarget,getSecs,F.tag?"Highlights - "+F.tag:"Highlights and notes")},"Export summary ▾")]}),{w:Math.min(900,innerWidth-40),h:innerHeight-60});
+  draw();
+}
+
+/* ================= Watch Folders: PDFs saved in a folder are added by themselves ================= */
+function ask(title,text,buttons){return new Promise(res=>{const id="ask"+Date.now();
+  WM.open(id,title,()=>({el:el("div",{style:"line-height:1.55"},el("p",{},text),el("div",{class:"row2",style:"justify-content:flex-end;margin-top:14px"},buttons.map(([v,t,cls])=>el("button",{class:"btn "+(cls||""),onclick:()=>{WM.close(id);res(v)}},t))))}),{w:520,h:240})})}
+async function pickFolder(start){
+  try{if(window.pywebview&&window.pywebview.api&&window.pywebview.api.pick_folder){const r=await window.pywebview.api.pick_folder(start||"");if(r&&r.path)return r.path;if(r&&r.cancelled)return null}}catch(e){}
+  const p=window.prompt("Type or paste the folder (for example C:\\Users\\you\\Documents\\Papers or /Users/you/Papers):","");return p&&p.trim()||null}
+async function openWatch(){
+  let W;try{W=await api("/api/pdfwatch")}catch(e){return toast(e.message,5000)}
+  const st=el("div",{class:"muted small",style:"min-height:18px"}),lst=el("div",{});
+  const on=el("input",{type:"checkbox"});on.checked=W.on;on.onchange=async()=>{W=await post("/api/pdfwatch",{action:"on",on:on.checked});draw()};
+  const addF=async()=>{const p=await pickFolder();if(!p)return;let c;try{c=await post("/api/pdfwatch",{action:"count",path:p,sub:true})}catch(e){return toast(e.message,6000)}
+    let existing=true;if(c.pdfs>0){const a=await ask("Watch "+c.path,`This folder already has ${c.pdfs} PDF file(s) (with its subfolders). Add them to your library now, or only PDFs saved from now on?`,[["cancel","Cancel"],["new","Only new PDFs"],["all",`Add all ${c.pdfs} now`,"primary"]]);if(a==="cancel")return;existing=a==="all"}
+    try{W=await post("/api/pdfwatch",{action:"add",path:c.path,sub:true,existing});draw();toast(existing&&c.pdfs?`Watching ${c.path}. Its ${c.pdfs} PDF(s) are being added; you can keep working.`:`Watching ${c.path}.`,6000)}catch(e){toast(e.message,6000)}};
+  function draw(){
+    lst.replaceChildren(...(W.dirs.length?W.dirs.map(d=>{const sub=el("input",{type:"checkbox"});sub.checked=d.sub;sub.onchange=async()=>{W=await post("/api/pdfwatch",{action:"sub",path:d.path,sub:sub.checked});draw()};
+        return el("div",{class:"wfold"},el("span",{html:icon("folder",18),style:"display:contents"}),el("div",{style:"flex:1;min-width:0"},el("div",{class:"wpath",title:d.path},d.path),
+          el("div",{class:"muted small"},d.exists?`${d.pdfs} PDF(s)`:"Folder not found (moved, renamed, or on a drive that is not connected)",
+            el("label",{style:"margin-left:12px;cursor:pointer"},sub," include subfolders"))),
+          el("button",{class:"btn",title:"Stop watching this folder (nothing is removed from your library or the folder)",onclick:async()=>{if(!confirm("Stop watching "+d.path+"?\n\nReferences already added stay in your library, and the PDFs stay in the folder."))return;W=await post("/api/pdfwatch",{action:"remove",path:d.path});draw()}},"Stop watching"))})
+      :[el("div",{class:"note"},"No folder is watched yet. Add the folder where you save your PDFs (for example Documents\\Papers): every PDF saved there, now or later, becomes a reference with its details.")]));
+    st.textContent=W.busy?`Adding ${W.file}…`+(W.queued>1?` (${W.queued-1} more waiting)`:""):W.queued?`${W.queued} PDF(s) waiting to be added…`:W.dirs.length&&W.on?"Watching. New PDFs are added within a few seconds.":W.dirs.length?"Paused.":"";
+    const b=$("#stWatch");if(b)b.textContent=watchLabel(W)}
+  WM.open("watch","Watch Folders",()=>({el:el("div",{style:"line-height:1.55"},
+    el("p",{class:"small",style:"margin:0 0 10px"},"PolyCite watches these folders. When you save or copy a PDF into one of them, PolyCite reads its DOI, arXiv ID or title, finds the details (authors, year, journal…) and adds the reference with the PDF attached, ready to read, highlight and cite. A PDF whose DOI is already in your library is attached to that reference; the same PDF is never added twice. PolyCite keeps its own copy in the library, so your folder is never changed."),
+    el("label",{class:"row2",style:"gap:8px;cursor:pointer;font-weight:600;margin-bottom:10px"},on,"Watch these folders"),lst,
+    el("div",{class:"row2",style:"justify-content:space-between;margin-top:12px"},el("button",{class:"btn primary",onclick:addF},"+ Add folder…"),el("button",{class:"btn",onclick:async()=>{W=await post("/api/pdfwatch/check",{});draw()}},"Check now")),
+    el("div",{style:"margin-top:10px"},st))}),{w:640,h:520});
+  draw();
+  const tick=setInterval(async()=>{if(!WM.wins.watch)return clearInterval(tick);try{W=await api("/api/pdfwatch");draw()}catch(e){}},2000);
+}
+function watchLabel(W){return W&&W.dirs&&W.dirs.length?`Watched folders: ${W.dirs.length}`+(W.on?"":" (paused)")+(W.busy||W.queued?" · adding PDFs…":""):"Watch folders for PDFs"}
+async function drawWatchStatus(){try{const W=await api("/api/pdfwatch");const b=$("#stWatch");if(b)b.textContent=watchLabel(W)}catch(e){}}
+
+/* ================= windows, menus ================= */
+const WM={wins:{},z:100,n:0,
+  open(id,title,build,o={}){let w=this.wins[id];if(w){w.title=title;w.build=build;this.fill(w);this.focus(w);return w}
+    const W=Math.min(o.w||700,innerWidth-20),H=Math.min(o.h||500,innerHeight-30),k=this.n++%6;
+    const node=el("section",{class:"win",role:"dialog","aria-label":title,style:`left:${o.x??Math.max(8,(innerWidth-W)/2+k*24-60)}px;top:${o.y??Math.max(8,Math.min(innerHeight-H-10,70+k*22))}px;width:${W}px;height:${H}px`});
+    const tb=el("div",{class:"win-tb"},el("span",{class:"wt"},title),el("button",{title:"Maximise","aria-label":"Maximise",onclick:()=>node.classList.toggle("max"),html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="14" height="14"/></svg>'}),
+      el("button",{class:"cl",title:"Close","aria-label":"Close",onclick:()=>this.close(id),html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6 6 18"/></svg>'}));
+    node.append(tb);document.body.append(node);w={id,node,title,build};this.wins[id]=w;
+    tb.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;this.focus(w);if(node.classList.contains("max"))return;const r=node.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;tb.setPointerCapture(e.pointerId);
+      const mv=ev=>{node.style.left=Math.min(innerWidth-80,Math.max(-r.width+120,ev.clientX-sx))+"px";node.style.top=Math.min(innerHeight-40,Math.max(0,ev.clientY-sy))+"px"};const up=()=>{tb.removeEventListener("pointermove",mv);tb.removeEventListener("pointerup",up)};tb.addEventListener("pointermove",mv);tb.addEventListener("pointerup",up)});
+    tb.addEventListener("dblclick",()=>node.classList.toggle("max"));node.addEventListener("pointerdown",()=>this.focus(w),true);
+    this.fill(w);this.focus(w);return w},
+  fill(w){[...w.node.children].slice(1).forEach(c=>c.remove());w.node.querySelector(".wt").textContent=w.title;const out=w.build(w);
+    if(out.tools)w.node.append(el("div",{class:"win-tools"},out.tools));w.node.append(el("div",{class:"win-body"},out.el))},
+  focus(w){Object.values(this.wins).forEach(x=>x.node.classList.toggle("inactive",x!==w));w.node.style.zIndex=++this.z},
+  close(id){const w=this.wins[id];if(!w)return;w.node.remove();delete this.wins[id]}};
+let ctxEl=null;
+function ctx(e,items){closeCtx();ctxEl=el("div",{class:"ctx",role:"menu"},items.map(it=>it==="-"?el("hr"):it.label?el("div",{class:"lbl"},it.label):el("button",{role:"menuitem",class:it[2]||null,onclick:()=>{closeCtx();it[1]()}},it[0])));
+  document.body.append(ctxEl);const r=ctxEl.getBoundingClientRect();ctxEl.style.left=Math.min(e.clientX,innerWidth-r.width-6)+"px";ctxEl.style.top=Math.min(e.clientY,innerHeight-r.height-6)+"px"}
+function closeCtx(){ctxEl&&ctxEl.remove();ctxEl=null}
+document.addEventListener("pointerdown",e=>{if(ctxEl&&!ctxEl.contains(e.target))closeCtx()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$(".annedit"))return;if(e.key==="Escape"){closeCtx();const top=Object.values(WM.wins).sort((a,b)=>b.node.style.zIndex-a.node.style.zIndex)[0];if(top&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))WM.close(top.id)}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="f"){e.preventDefault();$("#q").focus()}
+  if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==="c"&&S.sel.size){e.preventDefault();copyCitation()}});
+
+/* ================= drag and drop files onto the window ================= */
+let dd=0,dz=null;
+document.addEventListener("dragenter",e=>{if(![...e.dataTransfer.types].includes("Files"))return;dd++;if(!dz){dz=el("div",{class:"dropzone"},el("div",{},"Drop to add",el("small",{},"PDFs are recognised and added; RIS, BibTeX, EndNote XML and other reference files are imported.")));document.body.append(dz)}});
+document.addEventListener("dragleave",e=>{if(![...e.dataTransfer.types].includes("Files"))return;if(--dd<=0){dd=0;dz&&dz.remove();dz=null}});
+document.addEventListener("dragover",e=>{if([...e.dataTransfer.types].includes("Files"))e.preventDefault()});
+document.addEventListener("drop",async e=>{if(!e.dataTransfer.files.length)return;e.preventDefault();dd=0;dz&&dz.remove();dz=null;
+  const fs=[...e.dataTransfer.files],row=e.target.closest&&e.target.closest(".row");
+  const pdfs=fs.filter(f=>/\.pdf$/i.test(f.name)),others=fs.filter(f=>!/\.pdf$/i.test(f.name));
+  if(row&&fs.length){const fd=new FormData();fs.forEach(f=>fd.append("file",f));await api("/api/files/"+row.dataset.id,{method:"POST",body:fd});toast(`${fs.length} file(s) attached to the reference.`);return reload()}
+  for(const f of others){if(/\.docx$/i.test(f.name)){toast("To format a Word document, use Format Word Document.");continue}await importFile(f)}
+  if(pdfs.length)importPdfs(pdfs)});
+
+/* ================= title bar, help, start ================= */
+function applyTheme(t){t?document.documentElement.setAttribute("data-theme",t):document.documentElement.removeAttribute("data-theme")}
+applyTheme(store.get("polycite:theme"));
+$("#themeBtn").onclick=()=>{const cur=document.documentElement.getAttribute("data-theme"),dark=cur==="dark"||(!cur&&matchMedia("(prefers-color-scheme: dark)").matches);const t=dark?"light":"dark";applyTheme(t);store.set("polycite:theme",t)};
+$("#aboutBtn").onclick=()=>WM.open("about","About PolyCite",()=>({el:el("div",{style:"line-height:1.65"},
+  el("p",{style:"font:700 20px var(--font-display)"},"PolyCite ",el("span",{class:"release"},"1.0.0")),
+  el("p",{class:"note",style:"margin:6px 0 10px"},"Please report problems and suggestions, with a short description of what you did, so that they can be corrected."),
+  el("p",{},"A reference manager that runs on your own computer: collect references and PDFs, organise them, highlight and take notes, cite in more than 10,000 styles and format Word documents."),
+  el("p",{class:"muted",style:"margin-top:8px"},"Your library: ",el("b",{},S.folder)),
+  el("h4",{style:"margin:14px 0 6px;font-size:14px"},"Credits"),
+  el("ul",{class:"small",style:"padding-left:18px;margin:0"},el("li",{},"Citation styles and locales: the Citation Style Language project (citationstyles.org), licensed CC BY-SA 3.0."),
+    el("li",{},"Citation formatting: citeproc-js by Frank Bennett, Common Public Attribution License."),el("li",{},"PDF display: pdf.js by Mozilla, Apache License 2.0."),
+    el("li",{},"Reference data when you look up identifiers: Crossref, DataCite, PubMed (NCBI), arXiv, Open Library, Google Books.")),
+  el("p",{class:"muted small",style:"margin-top:10px"},"© Academic Consultant & Publisher. Free for research and teaching."))}),{w:620,h:470});
+
+/* ================= Word add-in (cite while you write) ================= */
+async function openAddin(){
+  const body=el("div",{});
+  let st=null;
+  const tick=(ok,label,help)=>el("div",{class:"row2",style:"gap:10px;padding:7px 0;border-bottom:1px solid var(--line);flex-wrap:nowrap"},
+    el("span",{style:`width:22px;height:22px;border-radius:50%;display:grid;place-items:center;flex:none;font-weight:700;color:#fff;background:${ok?"#0F7B5F":"#B9C2CF"}`},ok?"✓":"·"),
+    el("div",{},el("b",{},label),help?el("div",{class:"muted small"},help):null));
+  const draw=()=>{
+    const mac=st&&st.platform==="darwin",all=st&&st.trusted&&st.registered&&st.https;
+    body.replaceChildren(
+      el("div",{class:"note ok",style:"margin:0 0 12px"},el("b",{},"Cite while you write. "),"PolyCite adds a PolyCite tab to Microsoft Word: search your library, insert citations at the cursor, and the reference list is created at the end of your document and kept up to date in the style you choose. Switching styles, numbering and footnotes are handled for you."),
+      !st?el("p",{},"Checking…"):!st.supported?el("div",{class:"note"},"The Word add-in is available for Microsoft Word on Windows and Mac."):el("div",{},
+        tick(st.trusted,"Secure connection for Word",st.trusted?"A certificate valid only for this computer (localhost) is trusted.":(mac?"macOS will ask for your login password once.":"Windows will ask once whether to install the certificate “PolyCite Word Add-in (localhost only)”: click Yes.")),
+        tick(st.registered&&(mac||!!st.catalog),mac||st.catalog||!st.registered?"PolyCite offered to Word":"PolyCite registered with Word (the developer way)",
+          mac?(st.registered?"Word loads PolyCite when it starts.":"PolyCite tells Word where to find its PolyCite tab.")
+          :st.catalog?"As a Trusted Add-in Catalog: Word keeps the PolyCite tab after a restart.":st.registered?"Since a Microsoft 365 update (September 2026) Word forgets add-ins registered this way when it restarts. Click Repair: Windows asks once to share PolyCite's add-in folder with you (click Yes).":"PolyCite tells Word where to find its PolyCite tab."),
+        tick(st.https,"PolyCite connection for Word is running",st.https?(st.helper&&st.keep?"Ready whenever Word is open, even after you close this window.":"Keep PolyCite open while you write."):(st.error||"Starts after set-up, and whenever PolyCite is open.")),
+        el("div",{class:"row2",style:"margin-top:14px;gap:8px"},
+          el("button",{class:"btn primary",onclick:install},all?"Repair or renew":"Set up Word add-in"),
+          (st.registered||st.trusted)?el("button",{class:"btn",onclick:remove},"Remove from Word"):null,
+          el("label",{class:"row2",style:"gap:6px;margin-left:auto;cursor:pointer"},el("input",{type:"checkbox",checked:st.helper?(st.keep&&st.autostart):st.autostart,onchange:e=>autostart(e.target.checked)}),st.helper?"Keep PolyCite ready for Word (starts quietly when I log in)":"Start PolyCite when I log in")),
+        all?el("div",{class:"note",style:"margin-top:14px"},el("b",{},"Next: "),el("ol",{style:"margin:6px 0 0;padding-left:20px"},
+          el("li",{},"Quit Word completely and open it again."),
+          !mac&&st.catalog?el("li",{},el("b",{},"One time only: "),"in Word choose ",el("b",{},"Home → Add-ins → More Add-ins")," (or ",el("b",{},"Get Add-ins"),"), open the tab ",el("b",{},"SHARED FOLDER"),", click ",el("b",{},"PolyCite")," and ",el("b",{},"Add"),". From then on the PolyCite tab is there every time Word opens."):null,
+          el("li",{},"Open the ",el("b",{},"PolyCite")," tab of Word's ribbon and click ",el("b",{},"Insert Citation"),". A PolyCite window opens: type an author or title and double-click the reference."),
+          el("li",{},"The reference list appears at the end of the document. Right-click a citation → ",el("b",{},"PolyCite")," to show it as (Smith, 2020) or Smith (2020); ",el("b",{},"Style & Format")," sets style and font."),
+          el("li",{},"Don't see the PolyCite tab? ",st.helper&&!(st.keep&&st.autostart)?"Tick “Keep PolyCite ready for Word” above, restart Word, and check again. Otherwise ":"",mac?"In Word choose Insert → Add-ins → My Add-ins and pick PolyCite.":st.catalog?"Restart Word and add it from Add-ins → More Add-ins → SHARED FOLDER (step 2).":"In Word choose Home (or Insert) → Add-ins → My Add-ins → Developer Add-ins and pick PolyCite, then click Repair above so Word keeps it."))):null,
+        el("p",{class:"muted small",style:"margin-top:12px"},"Needs Word for Microsoft 365 or Word 2021/2024, on Windows or Mac. Word needs an internet connection when it opens a PolyCite window (to load Microsoft's add-in library). Your references stay on this computer. ",
+          el("button",{class:"linkbtn",onclick:()=>post("/api/word_addin/show_manifest").catch(e=>toast(e.message))},"Show the add-in file"))));
+  };
+  const refresh=async()=>{try{st=await api("/api/word_addin/status")}catch(e){st={supported:false}}draw()};
+  const install=async()=>{try{st=await busy(st&&st.platform==="darwin"?"Setting up: enter your password if macOS asks":"Setting up: click Yes if Windows asks about a certificate or about sharing PolyCite's add-in folder",()=>post("/api/word_addin/install"));draw();toast(st.catalog?"PolyCite is ready. Restart Word, then add it once from Add-ins → More Add-ins → SHARED FOLDER.":"PolyCite is ready in Word. Restart Word to see it.",9000)}catch(e){toast(e.message,9000);refresh()}};
+  const remove=async()=>{if(!confirm("Remove PolyCite from Word? Close Word first, so that Word's own copy of the add-in can be cleared too. Citations already in your documents stay as they are."))return;try{st=await post("/api/word_addin/remove");draw();toast("Removed. Restart Word.")}catch(e){toast(e.message,7000)}};
+  const autostart=async on=>{try{st=await post("/api/word_addin/autostart",{on});draw()}catch(e){toast(e.message,6000);refresh()}};
+  WM.open("addin","PolyCite for Microsoft Word",()=>({el:body}),{w:720,h:600});
+  draw();refresh();
+}
+
+/* ================= restore a backup ================= */
+$("#fRestore").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  if(!confirm(`Replace your library with the backup "${f.name}"?\n\nYour current library is first saved as a backup in Downloads, so nothing is lost.`))return;
+  if(!await saveAll())return;
+  const fd=new FormData();fd.append("file",f);
+  try{const j=await busy("Restoring "+f.name,()=>api("/api/restore",{method:"POST",body:fd}));await reload(false);
+    toast(`Library restored: ${j.items} reference(s). The previous library was saved as ${j.safety.split(/[\\/]/).pop()}.`,8000)}catch(err){toast(err.message,7000)}};
+
+/* ================= files arriving from outside (double-click, Downloads) ================= */
+function drawAuto(){const b=$("#stAuto");if(b)b.textContent="Auto-import from Downloads: "+(S.autoImport?"On":"Off")}
+$("#stAuto").onclick=()=>openAutoImport();
+async function openAutoImport(){
+  let w={};try{w=await api("/api/watch")}catch(e){}
+  const path=el("input",{class:"in",value:w.custom?w.dir:"",placeholder:w.downloads||"Downloads"});
+  const sw=el("input",{type:"checkbox"});sw.checked=!!S.autoImport;
+  const res=el("div",{class:"muted small",style:"margin-top:8px"});
+  sw.onchange=async()=>{S.autoImport=sw.checked;drawAuto();try{await post("/api/settings",{auto_import:S.autoImport})}catch(e){}};
+  WM.open("autoimp","Auto-import from Downloads",()=>({el:el("div",{style:"line-height:1.55"},
+    el("label",{class:"row2",style:"gap:8px;cursor:pointer;font-weight:600"},sw,"Import reference files I download automatically"),
+    el("p",{class:"small",style:"margin:8px 0"},"PolyCite watches ",el("b",{},w.dir||"your Downloads folder"),". Files saved there (RIS, EndNote .enw, BibTeX .bib, RefWorks, PubMed .nbib) are imported within a few seconds, also those downloaded while PolyCite was closed."),
+    el("h4",{style:"margin:12px 0 4px;font-size:13.5px"},"From Google Scholar"),
+    el("ul",{class:"small",style:"margin:0;padding-left:18px"},
+      el("li",{},"Click ",el("b",{},"Cite")," under an article, then ",el("b",{},"RefMan")," or ",el("b",{},"EndNote"),": the file is downloaded and imported by itself."),
+      el("li",{},el("b",{},"BibTeX")," opens as text in a browser tab: press Ctrl+A, Ctrl+C there, then Ctrl+V in PolyCite (or ",el("b",{},"Paste References"),")."),
+      el("li",{},el("b",{},"RefWorks")," sends the reference to the RefWorks website, not to a file: use RefMan instead.")),
+    el("h4",{style:"margin:12px 0 4px;font-size:13.5px"},"Your browser saves downloads somewhere else?"),
+    el("p",{class:"small",style:"margin:0 0 6px"},"Paste that folder (for example D:\\Downloads), or leave empty for the Downloads folder."),
+    el("div",{class:"row2",style:"flex-wrap:nowrap"},path,el("button",{class:"btn",onclick:async()=>{try{await post("/api/settings",{watch_dir:path.value});toast("Saved. PolyCite now watches "+(path.value.trim()||"your Downloads folder")+".");WM.close("autoimp");openAutoImport()}catch(e){toast(e.message,6000)}}},"Save")),
+    el("div",{class:"row2",style:"justify-content:space-between;margin-top:14px"},el("button",{class:"btn",onclick:async()=>{try{const j=await post("/api/watch/check",{minutes:120});res.textContent=j.n?`${j.n} file(s) imported.`:"No new reference files from the last two hours.";if(j.n)reload()}catch(e){res.textContent=e.message}}},"Check now"),res))}),{w:600,h:560});
+}
+/* ---------- Search Online: Semantic Scholar and OpenAlex ---------- */
+async function openOnline(q0){
+  const q=el("textarea",{class:"in grow1",rows:1,placeholder:"A topic, title or author (e.g. SME performance) — or paste DOIs, ISBNs, PubMed or arXiv IDs"},q0||"");
+  const fitQ=()=>{q.style.height="34px";q.style.height=Math.min(120,Math.max(34,q.scrollHeight+2))+"px"};q.addEventListener("input",fitQ);
+  const where=el("select",{class:"in",style:"width:auto",title:"Where to search"},[["all","All: Semantic Scholar, OpenAlex, Crossref"],["s2","Semantic Scholar"],["openalex","OpenAlex"],["crossref","Crossref"]].map(([v,t])=>{const o=el("option",{value:v},t);if(v===(S.onlineWhere||"all"))o.selected=true;return o}));
+  const warn=el("div",{class:"note warn",style:"display:none;margin-top:8px"});
+  const showWarn=msgs=>{if(!msgs||!msgs.length){warn.style.display="none";return}
+    warn.replaceChildren(el("div",{},msgs.join(" ")),...(/OpenAlex/.test(msgs.join(" "))&&!(S.onlineKeys||{}).openalex?[el("div",{class:"row2",style:"margin-top:6px"},el("button",{class:"btn primary",onclick:()=>{keys.open=true;keys.scrollIntoView({block:"end"})}},"Get a free OpenAlex key (1 minute)"))]:[]));warn.style.display="block"};
+  const yr=el("input",{class:"in",style:"width:110px",placeholder:"Years, e.g. 2018-2025",title:"Publication years: 2020, 2018-2025, 2018- or -2010"});
+  const res=el("div",{class:"olres"},el("div",{class:"empty",style:"position:static;padding:30px"},el("div",{},el("b",{},"Find a paper and add it"),"Type a topic, title or author to search Semantic Scholar, OpenAlex and Crossref, or paste one or more DOIs, ISBNs, PubMed or arXiv IDs to fetch them exactly. Then click Add, and cite in Word as usual.")));
+  const addBtn=el("button",{class:"btn primary",disabled:""},"Add selected");
+  const info=el("span",{class:"muted small"});
+  let rows=[],picked=new Set();
+  const draw=()=>{addBtn.disabled=!picked.size;addBtn.textContent=picked.size?`Add ${picked.size} selected`:"Add selected";
+    if(!rows.length)return;
+    res.replaceChildren(...rows.map((r,i)=>{const c=r.csl,au=(c.author||[]).map(a=>a.family||a.literal||"").filter(Boolean),yr=c.issued&&c.issued["date-parts"]?c.issued["date-parts"][0][0]:"";
+      const cb=el("input",{type:"checkbox",checked:picked.has(i),disabled:r.in_library?"":null,onchange:e=>{e.target.checked?picked.add(i):picked.delete(i);draw()}});
+      return el("div",{class:"olr"},cb,el("div",{},el("div",{class:"t"},c.title),
+        el("div",{class:"m"},[au.length>3?au.slice(0,3).join(", ")+" et al.":au.join(", "),yr].filter(Boolean).join(" · ")),
+        c["container-title"]?el("div",{class:"v"},c["container-title"]+(c.volume?`, ${c.volume}`:"")+(c.issue?`(${c.issue})`:"")+(c.page?`, ${c.page}`:"")):null,
+        el("div",{class:"bd"},el("span",{},r.source),r.cites!=null?el("span",{},`Cited by ${Number(r.cites).toLocaleString()}`):null,c.DOI&&r.source!=="DOI"?el("span",{},"DOI"):null,
+          r.pdf?el("a",{title:r.pdf,onclick:()=>{if(/^https?:\/\//i.test(r.pdf))window.open(r.pdf)}},"Free PDF ↗"):null,r.in_library?el("span",{class:"lib"},"In your library"):null)),
+        r.in_library?el("button",{class:"btn",onclick:()=>{S.view={kind:"all"};S.sel=new Set([r.in_library]);renderNav();renderList();renderPane();refreshRibbon();WM.close("online")}},"Show")
+          :el("button",{class:"btn",onclick:()=>add([i])},"Add"))}))};
+  const go=async()=>{const t=q.value.trim();if(t.length<2){q.focus();return}
+    S.onlineWhere=where.value;post("/api/settings",{online_where:where.value}).catch(()=>{});
+    res.replaceChildren(el("div",{class:"empty",style:"position:static;padding:30px"},"Searching "+where.options[where.selectedIndex].text.replace(/^All: /,"")+"…"));picked.clear();rows=[];draw();showWarn([]);
+    try{const j=await post("/api/online/search",{q:t,where:where.value,year:yr.value.trim(),limit:25});rows=j.results;
+      info.textContent=`${rows.length} result${rows.length===1?"":"s"}`;showWarn(j.messages);
+      rows.forEach((r,i)=>{if(r.exact&&!r.in_library)picked.add(i)});  // fetched by DOI/ISBN/PubMed/arXiv: ready to add
+      if(!rows.length)res.replaceChildren(el("div",{class:"empty",style:"position:static;padding:30px"},"Nothing found. Try other words or fewer years."));else draw()}
+    catch(e){res.replaceChildren(el("div",{class:"empty",style:"position:static;padding:30px"},el("div",{},el("b",{},"No results this time"),e.message)));showWarn(/OpenAlex/.test(e.message)?["Tip: with a free OpenAlex key you get your own daily searches."]:[])}};
+  const add=async idx=>{const items=idx.map(i=>rows[i].csl);
+    try{const j=await busy(`Adding ${items.length} reference${items.length>1?"s":""} (complete details from the DOI)`,()=>post("/api/online/add",{items,collection:S.view.kind==="col"?S.view.id:null}));
+      await reload();idx.forEach(i=>{rows[i].in_library=j.ids[idx.indexOf(i)]||j.existing[0]||true;picked.delete(i)});draw();
+      toast(`${j.ids.length} reference${j.ids.length===1?"":"s"} added to your library`+(j.existing.length?`; ${j.existing.length} already there`:"")+".",4500);
+      S.sel=new Set(j.ids);renderList();renderPane();refreshRibbon()}catch(e){toast(e.message,6000)}};
+  addBtn.onclick=()=>add([...picked]);
+  q.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();go()}});yr.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
+  const K=S.onlineKeys||{};
+  const keys=el("details",{style:"margin-top:8px"},el("summary",{class:"small",style:"cursor:pointer;color:var(--action)"},"API keys (free, optional)"+(K.openalex||K.s2?": saved":"")),
+    (()=>{const a=el("input",{class:"in",placeholder:K.s2?"Semantic Scholar key saved (type to replace)":"Semantic Scholar API key"}),b=el("input",{class:"in",placeholder:K.openalex?"OpenAlex key saved (type to replace)":"Paste your OpenAlex API key here"});
+      const save=async()=>{const v={s2:a.value.trim()||undefined,openalex:b.value.trim()||undefined};const cur={};if(v.s2!==undefined)cur.s2=v.s2;if(v.openalex!==undefined)cur.openalex=v.openalex;
+        if(!Object.keys(cur).length)return toast("Paste a key first.");
+        await post("/api/settings",{online_keys:cur});S._keys=Object.assign({},S._keys||{},cur);S.onlineKeys=Object.assign({},S.onlineKeys,{s2:!!S._keys.s2||K.s2,openalex:!!S._keys.openalex||K.openalex});
+        toast("Key saved. Search again.");a.value="";b.value=""};
+      return el("div",{class:"small",style:"line-height:1.55"},
+        el("p",{style:"margin:6px 0"},el("b",{},"OpenAlex (recommended): "),"without a key, all computers on your internet connection share about 100 searches a day. A free key gives you your own, ten times more. ",
+          el("button",{class:"linkbtn",onclick:()=>window.open("https://openalex.org/settings/api")},"1. Open openalex.org/settings/api ↗"),", sign in or create a free account with your e-mail, copy the key, then 2. paste it here:"),
+        el("div",{class:"row2",style:"flex-wrap:nowrap"},b,el("button",{class:"btn primary",onclick:save},"Save")),
+        el("p",{style:"margin:8px 0 4px"},el("b",{},"Semantic Scholar: "),"works without a key but is often busy. A free key is approved by e-mail within a few days: ",el("button",{class:"linkbtn",onclick:()=>window.open("https://www.semanticscholar.org/product/api#api-key-form")},"request a key ↗")),
+        el("div",{class:"row2",style:"flex-wrap:nowrap"},a,el("button",{class:"btn",onclick:save},"Save")),
+        el("p",{class:"muted",style:"margin:6px 0 0"},"Crossref needs no key. Keys are stored only on this computer, in your PolyCite library."))})());
+  WM.open("online","Find & Add References",()=>({el:el("div",{style:"display:flex;flex-direction:column;height:100%"},
+    el("div",{class:"olbar"},q,where,yr,el("button",{class:"btn primary",onclick:go},"Search")),warn,res,
+    el("div",{class:"row2",style:"justify-content:space-between;margin-top:8px"},info,addBtn),keys)}),{w:860,h:640});
+  setTimeout(()=>{q.focus();if(q0)go()},30)}
+/* ---------- paste references (Google Scholar BibTeX page, RIS text, a reference file's content) ---------- */
+const looksRefs=t=>/^\s*@\w+\s*[{(]/m.test(t)||/^TY  - /m.test(t)||/^%0 /m.test(t)||/^RT /m.test(t)||/^PMID- /m.test(t);
+async function importText(t){
+  try{const j=await busy("Importing pasted references",()=>post("/api/import_text",{text:t,collection:S.view.kind==="col"?S.view.id:null}));
+    await reload();S.sel=new Set(j.ids);renderList();renderPane();refreshRibbon();
+    notice(`${j.ids.length} reference${j.ids.length===1?"":"s"} imported from pasted ${j.kind} text.`,false,[["Undo",async()=>{await post("/api/items/purge",{ids:j.ids});await reload();toast("Import undone.")}]]);return true}
+  catch(e){toast(e.message,6000);return false}}
+function openPaste(){
+  const ta=el("textarea",{class:"in",rows:12,placeholder:"@article{henseler2015new,\n  title={A new criterion for assessing discriminant validity…},\n  author={Henseler, J{\\\"o}rg and Ringle, Christian M and Sarstedt, Marko},\n  …\n}\n\nor RIS (TY  - JOUR …), EndNote, RefWorks or PubMed text"});
+  ta.value=drafts.get("paste")?.data||"";
+  ta.oninput=()=>{const data=ta.value;if(!data.trim()){forget("paste");return}
+    stage("paste",{data,save:async()=>{if(!await importText(data))throw Error("Check the text in Paste References.")},done:()=>WM.close("paste")})};
+  WM.open("paste","Paste References",()=>({el:el("div",{},
+    el("p",{class:"muted small",style:"margin:0 0 8px"},"Google Scholar: click Cite → BibTeX, press Ctrl+A and Ctrl+C on the page that opens, and paste it here (Ctrl+V). Several references at once are fine."),ta,
+    el("div",{class:"row2",style:"justify-content:flex-end;margin-top:8px"},el("button",{class:"btn primary",onclick:async()=>{ta.oninput();await saveOne("paste")}},"Import")))}),{w:640,h:470});
+  setTimeout(()=>ta.focus(),30)}
+document.addEventListener("paste",e=>{
+  const a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.isContentEditable))return;
+  const t=(e.clipboardData&&e.clipboardData.getData("text"))||"";
+  if(t&&looksRefs(t)){e.preventDefault();importText(t)}});
+/* ---------- drag the border to widen the reference details ---------- */
+(function splitter(){
+  const work=$("#work"),pane=$("#pane"),h=el("div",{class:"split",title:"Drag to widen or narrow the details"});work.append(h);
+  let frame=0,width=-1;
+  const place=()=>{
+    if(frame)return;
+    frame=requestAnimationFrame(()=>{
+      frame=0;
+      const next=pane.offsetWidth,left=pane.offsetLeft;
+      h.style.left=left+"px";h.style.display=next?"block":"none";
+      if(next!==width){width=next;fitGrow()}
+    });
+  };
+  try{const w=+localStorage.getItem("pc_paneW");if(w>=300)work.style.setProperty("--paneW",w+"px")}catch(e){}
+  h.addEventListener("pointerdown",e=>{
+    e.preventDefault();h.classList.add("on");h.setPointerCapture(e.pointerId);
+    const bounds=work.getBoundingClientRect();
+    const mv=ev=>{const w=Math.max(300,Math.min(bounds.width-420,bounds.right-ev.clientX));work.style.setProperty("--paneW",w+"px");place()};
+    const up=()=>{h.classList.remove("on");h.removeEventListener("pointermove",mv);h.removeEventListener("lostpointercapture",up);
+      try{localStorage.setItem("pc_paneW",parseInt(getComputedStyle(work).getPropertyValue("--paneW")))}catch(e){}};
+    h.addEventListener("pointermove",mv);h.addEventListener("lostpointercapture",up)
+  });
+  h.addEventListener("dblclick",()=>{work.style.removeProperty("--paneW");try{localStorage.removeItem("pc_paneW")}catch(e){}place()});
+  window.addEventListener("resize",place);new ResizeObserver(place).observe(pane);place();
+})();
+let fitFrame=0;
+function fitGrow(){
+  if(fitFrame)return;
+  fitFrame=requestAnimationFrame(()=>{
+    fitFrame=0;
+    const fields=$$("#pane textarea.grow");
+    for(const field of fields)field.style.height="30px";
+    const heights=fields.map(t=>Math.max(30,t.scrollHeight+2));
+    fields.forEach((t,i)=>t.style.height=heights[i]+"px");
+  })
+}
+function notice(text,bad,actions){const box=$("#notice"),n=el("div",{class:"nt"+(bad?" bad":"")},el("span",{},text),...(actions||[]).map(([l,f])=>el("button",{onclick:()=>{f();n.remove()}},l)),el("button",{class:"x","aria-label":"Close",onclick:()=>n.remove()},"×"));
+  box.append(n);setTimeout(()=>n.remove(),20000)}
+let evLast=0;
+async function pollEvents(){
+  if(approved)return;
+  try{const j=await api("/api/events?since="+evLast);evLast=j.last;
+    if(j.events.length){await reload();
+      for(const e of j.events){
+        const how=e.source==="downloads"?" from your Downloads":"";
+        if(e.kind==="pdf_watch"){const id0=e.ids[0],show=()=>{S.view={kind:"recent"};S.sel=new Set(e.ids);renderNav();renderList();renderPane();refreshRibbon()};
+          notice(e.status==="attached"?`PDF from your watched folder attached to a reference already in your library (${e.file}).`
+            :e.recognised?`PDF from your watched folder added with its details: ${e.file}.`:`PDF from your watched folder added: ${e.file}. Its details were not found: please check them, or use Update from DOI.`,!e.recognised&&e.status!=="attached",
+            [["Show",show],["Read",()=>openReader(id0)]]);drawWatchStatus();continue}
+        if(e.kind==="import")notice(`${e.n} reference${e.n===1?"":"s"} imported${how} (${e.file}).`,false,[["Show",()=>{S.view={kind:"recent"};S.sel=new Set(e.ids);renderNav();renderList();renderPane();refreshRibbon()}],["Undo",async()=>{await post("/api/items/purge",{ids:e.ids});await reload();toast("Import undone.")}]]);
+        else notice(`${e.file} could not be imported: ${e.error}`,true);
+      }}}catch(e){}
+  setTimeout(pollEvents,2500)}
+setTimeout(pollEvents,800);
+
+$("#helpBtn").onclick=()=>WM.open("help","Help: getting started",()=>({el:el("div",{style:"line-height:1.6"},
+  el("ol",{style:"padding-left:20px;margin:0"},
+    el("li",{},el("b",{},"Add references: "),"Find & Add (search a topic, title or author, or paste DOIs, ISBNs, PubMed or arXiv IDs), drop PDF files on the window, Paste References, or Import File (RIS, BibTeX, EndNote, RefWorks, PubMed, CSL-JSON)."),
+    el("li",{},el("b",{},"From Google Scholar: "),"click Cite → RefMan or EndNote under an article. With Auto-import from Downloads on (bottom of the window) the reference arrives in PolyCite by itself; or double-click the downloaded file. BibTeX opens as text: copy it (Ctrl+A, Ctrl+C) and press Ctrl+V in PolyCite. RefWorks goes to the RefWorks website, so use RefMan."),
+    el("li",{},el("b",{},"Coming from EndNote: "),"in EndNote choose File > Export, Output style 'RefMan (RIS) Export' or 'XML', then Import File here. ",el("b",{},"Mendeley: "),"File > Export > BibTeX or RIS. ",el("b",{},"Zotero: "),"right-click My Library > Export > RIS or BibTeX."),
+    el("li",{},el("b",{},"Organise: "),"folders (drag references onto a folder), tags, stars, Find Duplicates."),
+    el("li",{},el("b",{},"Read: "),"Open & Read PDF, or double-click a reference with a PDF. Select text and pick a colour to highlight it; “+ Comment & tags” adds a comment and tags (method, gap, quote…); 📝 Page note puts a note anywhere on a page; Find searches the PDF."),
+    el("li",{},el("b",{},"Notes & Highlights: "),"every highlight, page note and note of your library in one window: search, filter by tag or colour, click one to open the PDF at that place, and Export summary to Word or PDF."),
+    el("li",{},el("b",{},"Watch Folders: "),"choose the folders where you save PDFs. PDFs saved there are added by themselves, with their details (authors, year, journal) read from the DOI or title."),
+    el("li",{},el("b",{},"Cite: "),"choose a style (10,000+), select references, then Citation or Reference copies formatted text that keeps italics in Word. Bibliography makes a full reference list, also as a Word file."),
+    el("li",{},el("b",{},"Cite while you write in Word: "),"click Word Add-in once to set it up. Then in Word, PolyCite tab → Insert Citation opens a PolyCite window: insert citations at the cursor; the reference list is kept up to date at the end of the document."),
+    el("li",{},el("b",{},"Or use placeholders: "),"put placeholders like {Smith, 2020} or the copied {Smith, 2020 #12} in your text, then Format Word Document creates a formatted copy with citations and the reference list."),
+    el("li",{},el("b",{},"Safety: "),"Back Up Library saves everything (references, notes, PDFs) in one ZIP file in Downloads; Restore Backup brings it back.")),
+  el("h4",{style:"margin:14px 0 6px;font-size:14px"},"Keyboard"),el("p",{class:"small"},"Ctrl+S or ⌘S save all edits · Ctrl+F search · Ctrl+A select all · Delete move to Trash · Ctrl+Shift+C copy citation · Enter open PDF · Esc close a window"))}),{w:700,h:560});
+// Each draft survives pane changes. Serialize commits per editor, including repeated save commands.
+const drafts=new Map(),writing=new Map();
+let closing=false,approved=false;
+function saveLabel(){
+  const b=$("#saveLib");
+  b.textContent=writing.size?"Saving…":drafts.size?"Save · "+drafts.size:"Save";
+  b.classList.toggle("pending",!!drafts.size);
+}
+function stage(key,d){drafts.set(key,d);saveLabel()}
+function forget(key){drafts.delete(key);saveLabel()}
+async function saveOne(key){
+  if(writing.has(key))return writing.get(key);
+  const run=async()=>{
+    try{
+      while(drafts.has(key)){
+        const d=drafts.get(key);
+        await d.save();
+        if(drafts.get(key)===d){forget(key);d.done?.()}
+      }
+      status("Saved to your library.");return true;
+    }catch(e){toast("Could not save. "+e.message,8000);status("Save failed. "+e.message,true);return false}
+    finally{writing.delete(key);saveLabel()}
+  };
+  const task=Promise.resolve().then(run);writing.set(key,task);saveLabel();return task
+}
+async function saveAll(){
+  while(drafts.size||writing.size){
+    const key=writing.size?writing.keys().next().value:drafts.keys().next().value;
+    if(!await saveOne(key))return false;
+  }
+  return true
+}
+function choice(title,content,actions){
+  return new Promise(resolve=>{
+    const d=el("dialog",{class:"pcDialog","aria-label":title},el("h2",{},title),content,
+      el("div",{class:"row2",style:"justify-content:flex-end;margin-top:22px;gap:8px"},
+      actions.map(([value,label,primary])=>el("button",{class:"btn"+(primary?" primary":""),"data-choice":value,autofocus:value==="cancel",onclick:()=>d.close(value)},label))));
+    document.body.append(d);
+    d.onclose=()=>{d.remove();resolve(d.returnValue||"cancel")};d.showModal();
+  })
+}
+async function saveMenu(exit=false){
+  const n=drafts.size;
+  const name=el("input",{class:"in",placeholder:"Optional file name",maxlength:80,"aria-label":"Copy name"});
+  const msg=n?n+" unsaved "+(n===1?"edit":"edits")+" in your library. Discard affects only pending changes.":"Your library is saved locally.";
+  const r=await choice(exit?"Save changes before closing?":"Save your library",
+    el("div",{},el("p",{},msg),el("p",{class:"muted small"},"Choose Save a copy to keep a ZIP of your library and attachments in Downloads. Use Restore Backup to reopen it."),name,
+      exit&&S.keep?el("p",{class:"small"},"The Word helper will stay available in the background."):null),
+    [["cancel","Cancel"],...(exit?[["discard","Discard"]]:[]),["copy",exit?"Save copy & close":"Save a copy"],["save",exit?"Save & close":"Save now",true]]);
+  if(r==="cancel")return false;
+  if(r==="discard")return !writing.size;
+  if(!await saveAll())return false;
+  if(r==="copy"){
+    const j=await busy("Saving a copy",()=>post("/api/backup",{name:name.value.trim()}));
+    toast("Copy saved in "+j.path,7000);
+  }else toast("Saved to your library.");
+  return !drafts.size
+}
+window.polyciteClose=async()=>{
+  if(closing||approved)return;
+  closing=true;
+  try{
+    if(writing.size)status("Finishing your save before closing…");
+    for(const w of writing.values())if(!await w)return;
+    if(drafts.size&&!await saveMenu(true))return;
+    approved=true;
+    if(window.pywebview?.api?.finish_close){
+      let guard;
+      try{
+        await Promise.race([window.pywebview.api.finish_close(),new Promise((_,reject)=>{
+          guard=setTimeout(()=>reject(Error("The window did not respond. Please retry Quit.")),6000);
+        })]);
+      }finally{clearTimeout(guard)}
+      return;
+    }
+    const r=await post("/api/quit",{});
+    for(const node of document.body.children)node.style.display="none";
+    document.body.append(el("p",{style:"padding:36px;text-align:center"},r.stays?"PolyCite stays ready for Word. You can close this tab.":"PolyCite has closed. You can close this tab."));
+  }catch(e){approved=false;toast("PolyCite is still open. "+e.message,8000)}
+  finally{closing=false}
+};
+$("#quitBtn").onclick=()=>window.polyciteClose();
+$("#saveLib").onclick=()=>saveMenu().catch(e=>toast(e.message,7000));
+window.addEventListener("beforeunload",e=>{if(!approved&&(drafts.size||writing.size)){e.preventDefault();e.returnValue=""}});
+window.addEventListener("keydown",e=>{
+  if($("dialog[open]")){e.stopPropagation();if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s")e.preventDefault();return}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){
+    e.preventDefault();e.stopPropagation();saveAll().then(ok=>{if(ok)toast("Saved to your library.")})
+  }
+},true);
+async function checkUpdates(manual=false){
+  try{
+    let cfg=await post("/api/updates",{settings:true});
+    if(manual){
+      const repo=el("input",{class:"in",value:cfg.repo,placeholder:"owner/repository",disabled:cfg.locked,"aria-label":"GitHub release repository"});
+      const a=await choice("PolyCite 1.0.0 updates",el("div",{},
+        el("p",{},"PolyCite checks GitHub when you open the app and once a day while it stays open. You choose when to download and install."),
+        el("p",{class:"small"},cfg.locked?"Publisher’s release repository":"Only use the public GitHub repository supplied by the publisher. Leave it blank to disable checks."),repo),
+        [["cancel","Cancel"],["check",cfg.locked?"Check now":"Save & check",true]]);
+      if(a!=="check")return;
+      if(!cfg.locked){cfg=await post("/api/updates",{settings:true,configure:repo.value.trim()});$("#updatesBtn").textContent="Updates";$("#updatesBtn").classList.remove("pending")}
+    }
+    if(!cfg.repo){if(manual)toast("Update checks are off.");return}
+    if(manual)status("Checking for updates…");
+    const info=await post("/api/updates",{});
+    if(manual)status(info.message);
+    if(!info.available){if(manual)toast(info.message,5500);return}
+    $("#updatesBtn").textContent="Update "+info.latest;
+    $("#updatesBtn").classList.add("pending");
+    const offer=async()=>{
+      if(await choice("Update available",el("div",{},el("p",{},info.message),el("p",{class:"small"},info.repo+" · "+info.name+" · "+Math.ceil(info.size/1048576)+" MB"),el("p",{},"Save your work and close Word and PolyCite before running the installer.")),[["cancel","Later"],["get","Download",true]])!=="get")return;
+      try{
+        const r=await busy("Downloading and verifying PolyCite",()=>post("/api/updates",{download:info.latest}));
+        await choice("Download verified",el("div",{},el("p",{},"Close Word and PolyCite and run this installer to replace the installed version."),el("p",{class:"small"},r.path)),[["cancel","Done",true]]);
+      }catch(e){toast(e.message,9000)}
+    };
+    if(manual)await offer();else notice(info.message,false,[["Review update",offer]]);
+  }catch(e){if(manual){status(e.message,true);toast(e.message,8000)}}
+}
+$("#updatesBtn").onclick=()=>checkUpdates(true);
+$("#auditBtn").onclick=()=>{
+  const rows=[],ids=new Map();
+  for(const d of S.items.values()){
+    if(d._meta.deleted)continue;
+    const x=drafts.get("info:"+d.id)?.data||d;
+    const doi=String(x.DOI||"").trim().toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//,"");
+    if(doi)ids.set(doi,(ids.get(doi)||0)+1);
+    rows.push({x,id:d.id,doi})
+  }
+  const list=el("div",{}),count=el("p",{class:"small muted"});
+  const filter=el("input",{class:"in",placeholder:"Filter by title or issue…","aria-label":"Filter references"});
+  function draw(){
+    list.replaceChildren();let n=0;
+    for(const {x,id,doi} of rows){
+      const issues=[];
+      if(!x.title||x.title==="New reference")issues.push("Missing title");
+      if(!x.author?.length&&!x.editor?.length)issues.push("No author or editor");
+      if(!dateText(x.issued))issues.push("Missing date");
+      if(x.type==="article-journal"&&!x["container-title"])issues.push("Missing journal");
+      if(doi&&!/^10\.\d{4,9}\/\S+$/.test(doi))issues.push("Check DOI format");
+      if(ids.get(doi)>1)issues.push("Repeated DOI");
+      if(!issues.length||!fold([x.title,...issues].join(" ")).includes(fold(filter.value)))continue;
+      n++;
+      const review=()=>{WM.close("audit");S.view={kind:"all"};S.tags.clear();S.q="";$("#q").value="";S.sel=new Set([id]);S.ptab="info";renderNav();renderList();renderPane();refreshRibbon()};
+      list.append(el("div",{class:"auditRow"},el("button",{class:"linkbtn",onclick:review},x.title||"Reference #"+id),el("div",{class:"small muted"},issues.join(" · "))))
+    }
+    count.textContent=n+" to review · "+rows.length+" checked locally. Suggestions only. No records changed.";
+  }
+  filter.oninput=draw;draw();
+  WM.open("audit","Check references",()=>({el:el("div",{},filter,count,list)}),{w:610,h:500});
+};
+
+function signalDesktopReady(){
+  if(window.polyciteReady && window.pywebview?.api?.desktop_ready){
+    window.pywebview.api.desktop_ready().catch(e=>console.warn("Desktop connection",e));
+  }
+}
+window.addEventListener("pywebviewready",signalDesktopReady);
+(async function init(){
+  buildRibbon();
+  setTimeout(()=>checkUpdates(),2200);setInterval(()=>checkUpdates(),86400000);
+  status("Opening your library…");
+  try{
+    const m=await api("/api/mode");
+    S.native=m.native;S.keep=!!m.keep;
+    await reload(false);
+    window.polyciteReady=true;
+    signalDesktopReady();
+    status(S.items.size?"Ready.":"Welcome to PolyCite 1.0.0. Add a reference or drop a PDF here.");
+    drawWatchStatus();setInterval(drawWatchStatus,15000);
+    await setStyle(S.style,false);
+  }catch(e){
+    status("Could not open the library. "+e.message,true);
+    notice("Could not open the library. "+e.message,true,[["Retry",()=>location.reload()]]);
+  }
+})();
+</script>
+</body>
+</html>

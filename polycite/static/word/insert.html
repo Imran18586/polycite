@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PolyCite: Insert Citation</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<script src="/vendor/citeproc.js"></script>
+<script src="core.js?v=20261109a"></script>
+<script src="dialog.js?v=20261109a"></script>
+<link rel="stylesheet" href="dialog.css?v=20261109a">
+<style>
+.tabs{display:flex;gap:2px;margin-left:18px;align-self:flex-end;margin-bottom:-9px}
+.tabs button{border:0;background:transparent;color:#C9D1F2;font:600 13px "Segoe UI",Arial;padding:7px 14px 9px;border-radius:6px 6px 0 0;cursor:pointer}
+.tabs button[aria-selected="true"]{background:#fff;color:var(--navy)}
+.pane{flex:1;flex-direction:column;min-height:0;display:flex}
+#q{font-size:15px;padding:9px 12px;width:100%}
+.bar.sub{padding:0 14px 8px;gap:8px}.hint{color:var(--mute);font-size:12px;flex:1;text-align:right}
+#selNote{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#selNote .cur{font-family:"Times New Roman",Georgia,serif;font-size:14px;font-weight:600}
+#selNote select,#selNote input{font-size:13px}
+.edref{display:grid;grid-template-columns:150px 1fr;gap:6px 10px;align-items:start}.edref label{text-align:right;font-weight:600;padding-top:5px;font-size:13px}
+.edref input,.edref select,.edref textarea{width:100%;font-size:13px}.edbar{display:flex;gap:8px;justify-content:flex-end;padding:10px 0 2px}
+.detbar{display:flex;justify-content:flex-end;margin-top:8px}
+body.editing .tbl{flex:none;height:96px}body.editing .det{flex:1;height:auto}
+.edbar{position:sticky;bottom:-10px;background:#fff;border-top:1px solid var(--line);margin-top:8px}
+</style>
+</head><body>
+<header><b>PolyCite</b><div class="tabs" role="tablist" id="tabs" style="display:none"><button data-tab="ins" aria-selected="true">Insert citation</button><button data-tab="cit" aria-selected="false">My citations <span id="citCount"></span></button></div><span class="sp"></span><span id="styleName" class="small"></span></header>
+<div class="pane" id="tabIns">
+  <div class="bar top" style="border-bottom:0;padding-bottom:8px"><input type="search" id="q" placeholder="Type an author, title, year or keyword" autocomplete="off"></div>
+  <div class="bar sub" style="border-bottom:1px solid var(--line)">
+    <label class="small muted" for="where">Search:</label>
+    <select id="where"><option value="lib">My library</option><option value="online">Online (Semantic Scholar, OpenAlex, Crossref)</option></select>
+    <select id="folder" title="Folder"><option value="">All references</option></select>
+    <button class="btn" id="find" style="display:none">Search online</button>
+    <span class="hint" id="hint">The list narrows as you type. Double-click a reference to insert it.</span>
+  </div>
+  <div id="selNote" class="note" style="display:none;margin:8px 14px 0">
+    <span>Cursor in the citation <span class="cur" id="selText"></span>.</span>
+    <span>Show it as</span>
+    <select id="selForm" title="Form of this citation"><option value="">(Smith, 2020): in brackets</option><option value="composite">Smith (2020): in the sentence</option><option value="suppress-author">(2020): year only</option></select>
+    <input type="text" id="selPage" placeholder="Page(s)" style="width:80px" title="Page or pages, e.g. 45 or 12-14">
+    <button class="btn pri" id="selApply">Change citation</button>
+    <span class="small muted" style="flex-basis:100%">Or choose references below: they are added to this citation.</span>
+  </div>
+  <div class="tbl" id="tbl"><table><colgroup><col style="width:22%"><col style="width:56px"><col><col style="width:24%"></colgroup>
+    <thead><tr><th data-s="author">Author</th><th data-s="year">Year</th><th data-s="title">Title</th><th data-s="journal">Journal / Publisher</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="det" id="det"></div>
+  <div class="bar bottom">
+    <input type="text" id="page" placeholder="Page(s)" style="width:90px" title="Page or pages, e.g. 45 or 12-14">
+    <select id="form" title="Citation form"><option value="">Standard (Smith, 2020)</option><option value="composite">Narrative: Smith (2020)</option><option value="suppress-author">Year only (2020)</option></select>
+    <label class="chk small" id="noteWrap" style="display:none"><input type="checkbox" id="asNote" checked> In a footnote</label>
+    <span class="grow small muted" id="info"></span>
+    <button class="btn pri" id="insert" disabled>Insert</button>
+    <button class="btn" id="cancel">Cancel</button>
+  </div>
+</div>
+<div class="pane" id="tabCit" style="display:none">
+  <div class="bar top"><span id="mStatus" class="grow small"></span><button class="btn" id="mUpd">Update References</button></div>
+  <div class="split">
+    <div class="clist" id="mList"></div>
+    <div class="ed" id="mEd"><div class="empty">Choose a citation on the left.</div></div>
+  </div>
+  <div class="bar bottom"><span class="grow small muted">Changes are made in your document at once. You can also type over a citation or a reference in Word: PolyCite keeps your wording.</span><button class="btn pri" id="mClose">Close</button></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+(function () {
+  const { $, esc } = D;
+  let S = { st: {}, lib: new Map(), cur: null, c: null };
+  const refOf = id => S.lib.get(String(id)) || (S.st.items || {})[String(id)] || {};
+  function status() {
+    const r = S.st.report || {}, n = (S.st.list || []).length;
+    $("#mStatus").innerHTML = n ? `<b>${n}</b> citation${n > 1 ? "s" : ""} · <b>${r.references != null ? r.references : "–"}</b> reference${r.references === 1 ? "" : "s"} in the list` +
+      (r.edited ? ` · ${r.edited} with your own wording` : "") + (r.missing ? ` · <span style="color:var(--warn)">${r.missing} not in your library (saved copy used)</span>` : "")
+      + (r.bibEdited ? ' · <span style="color:var(--warn)">the reference list was changed by hand and is kept as typed</span> <button class="lnk" id="mRebuild">Rebuild it</button>' : "")
+      : "No citations in this document yet. Use Insert Citation on the PolyCite tab.";
+    const rb = $("#mRebuild"); if (rb) rb.onclick = () => act({ action: "rebuild" }, "Reference list rebuilt.");
+  }
+  function list() {
+    const L = S.st.list || [];
+    $("#mList").innerHTML = L.length ? L.map(c => `<div class="ci${c.cid === S.cur ? " on" : ""}" data-cid="${esc(c.cid)}"><div class="n">${c.n}${c.note ? " · footnote " + c.note : ""}${c.custom ? " · your wording" : ""}</div><div class="t">${esc((c.text || "").trim() || "(empty)")}</div></div>`).join("")
+      : '<div class="empty">No citations yet.</div>';
+  }
+  function editor() {
+    const E = $("#mEd"), row = (S.st.list || []).find(x => x.cid === S.cur);
+    if (!row) { E.innerHTML = '<div class="empty">Choose a citation on the left.</div>'; return; }
+    const c = S.c;
+    E.innerHTML = `<h3>In the document</h3><div class="prev">${esc((row.text || "").trim())}</div><h3>References</h3>` +
+      c.items.map((it, k) => { const d = refOf(it.id); return `<div class="ref"><div class="r"><b>${esc(D.authors(d) || d.title || "Reference " + it.id)} (${esc(D.year(d))})</b>
+        <span style="white-space:nowrap">${k ? `<button class="lnk" data-up="${k}" title="Move up">▲</button>` : ""}<button class="lnk" data-det="${k}">Details</button><button class="lnk red" data-rm="${k}">Remove</button></span></div>
+        <div class="small muted">${esc((d.title || "").slice(0, 160))}</div>
+        <div class="g3"><input type="text" data-f="locator" data-k="${k}" value="${esc(it.locator || "")}" placeholder="Page(s)"><input type="text" data-f="prefix" data-k="${k}" value="${esc(it.prefix || "")}" placeholder="Text before, e.g. see"><input type="text" data-f="suffix" data-k="${k}" value="${esc(it.suffix || "")}" placeholder="Text after"></div></div>`; }).join("") +
+      `<label class="l">Add a reference from your library</label><input type="search" id="mAddq" placeholder="Type an author, title or year" style="width:100%"><div class="hits" id="mHits" style="display:none"></div>
+      <div class="g2" style="margin-top:4px"><div><label class="l">Form</label><select id="mForm" style="width:100%"><option value="">Standard (Smith, 2020)</option><option value="composite">Narrative: Smith (2020)</option><option value="suppress-author">Year only (2020)</option></select></div>
+      <div><label class="l">Your own wording (optional)</label><input type="text" id="mWording" style="width:100%" value="${esc(c.custom !== undefined ? String(c.custom).trim() : "")}" placeholder="Leave empty: PolyCite writes it"></div></div>
+      <div class="bar" style="padding:12px 0 0"><button class="btn pri" id="mSave">Save changes</button><button class="btn" id="mGoto">Show in document</button><span class="grow"></span><button class="btn danger" id="mDel">Delete citation</button></div>`;
+    $("#mForm").value = c.mode || "";
+    $("#mAddq").addEventListener("input", () => {
+      const q = $("#mAddq").value.trim().toLowerCase(), H = $("#mHits"); if (!q) { H.style.display = "none"; return; }
+      const w = q.split(/\s+/), arr = [...S.lib.values()].filter(d => !c.items.some(it => String(it.id) === String(d.id)) && w.every(x => D.hay(d).includes(x))).slice(0, 12);
+      H.innerHTML = arr.length ? arr.map(d => `<div data-add="${d.id}"><b>${esc(D.authors(d) || "(no author)")} (${esc(D.year(d))})</b> ${esc((d.title || "").slice(0, 110))}</div>`).join("") : '<div class="muted">No match in your library.</div>';
+      H.style.display = "block";
+    });
+  }
+  function read() {
+    document.querySelectorAll("#mEd input[data-f]").forEach(i => { const it = S.c.items[+i.dataset.k]; if (!it) return; const v = i.value.trim(); if (v) it[i.dataset.f] = v; else delete it[i.dataset.f]; if (i.dataset.f === "locator") { if (v) it.label = "page"; else delete it.label; } });
+    S.c.mode = $("#mForm").value;
+  }
+  function choose(cid) {
+    S.cur = cid; const row = (S.st.list || []).find(x => x.cid === cid);
+    S.c = row ? JSON.parse(JSON.stringify(row.c)) : null; list(); editor();
+  }
+  async function act(a, okMsg) {
+    await D.busy(async () => { S.st = await D.send(a); status(); if (!(S.st.list || []).some(x => x.cid === S.cur)) S.cur = null; choose(S.cur); if (okMsg) D.toast(okMsg); });
+  }
+  async function save() {
+    read();
+    const row = (S.st.list || []).find(x => x.cid === S.cur), orig = row ? row.c : {};
+    const typed = $("#mWording").value.replace(/\s+/g, " ").trim();
+    const same = orig.custom !== undefined && typed && orig.custom.replace(/\s+/g, "") === typed.replace(/\s+/g, "");
+    const refsChanged = JSON.stringify(orig.items) !== JSON.stringify(S.c.items) || (orig.mode || "") !== (S.c.mode || "");
+    if (!typed) S.c.custom = null; else if (same && !refsChanged) { S.c.custom = orig.custom; S.c.base = orig.base; } else if (same) S.c.custom = null; else { S.c.custom = typed; S.c.base = "__next"; }
+    await act({ action: "save", cid: S.cur, c: S.c }, S.c.items.length ? "Citation updated." : "Citation deleted.");
+  }
+  function refDetails(id) {
+    const d = S.lib.get(String(id));
+    if (!d) { D.toast("This reference is not in your PolyCite library on this computer.", true); return; }
+    const E = $("#mEd"), nm = (d.author || []).map(p => p.literal || [p.family, p.given].filter(Boolean).join(", ")).join("\n");
+    const F = [["title", "Title", d.title], ["author", "Authors (one per line: Family, Given)", nm, 1], ["year", "Year", D.year(d) === "n.d." ? "" : D.year(d)], ["container-title", "Journal, book or website", d["container-title"]],
+      ["volume", "Volume", d.volume], ["issue", "Issue", d.issue], ["page", "Pages", d.page], ["publisher", "Publisher", d.publisher], ["DOI", "DOI", d.DOI], ["URL", "URL", d.URL]];
+    E.innerHTML = `<h3>Reference details (saved in your PolyCite library)</h3>` + F.map(([k, l, v, m]) => `<label class="l">${l}</label>` + (m ? `<textarea data-k="${k}" rows="4" style="width:100%">${esc(v || "")}</textarea>` : `<input type="text" data-k="${k}" value="${esc(v || "")}" style="width:100%">`)).join("") +
+      `<div class="bar" style="padding:12px 0 0"><button class="btn pri" id="mRsave">Save and update the document</button><button class="btn" id="mRback">Back</button></div>`;
+    $("#mRback").onclick = editor;
+    $("#mRsave").onclick = () => D.busy(async () => {
+      const it = {}; for (const k in d) if (k !== "_meta" && k !== "id") it[k] = d[k];
+      E.querySelectorAll("[data-k]").forEach(i => { const k = i.dataset.k, v = i.value.trim();
+        if (k === "author") { if (v) it.author = v.split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => x.includes(",") ? { family: x.split(",")[0].trim(), given: x.split(",").slice(1).join(",").trim() } : { literal: x }); else delete it.author; }
+        else if (k === "year") { if (v) it.issued = { "date-parts": [[+v || v]] }; else delete it.issued; } else if (v) it[k] = v; else delete it[k]; });
+      await D.api("/api/items/" + id, { item: it }, "PUT");
+      await loadLib(); S.st = await D.send({ action: "refresh" }); status(); list(); choose(S.cur); D.toast("Reference updated everywhere it is cited.");
+    });
+  }
+  async function loadLib() { const j = await D.api("/api/state"); S.lib = new Map(j.items.filter(d => !(d._meta && d._meta.deleted)).map(d => [String(d.id), d])); }
+  let started = false;
+  window.startCitations = async function (st) {
+    if (started) return; started = true;
+    S.st = st;
+    await loadLib(); status();
+    const first = S.st.selCid || ((S.st.list || [])[0] || {}).cid || null;
+    choose(first);
+    $("#mList").addEventListener("click", e => { const c = e.target.closest(".ci"); if (c) choose(c.dataset.cid); });
+    $("#mEd").addEventListener("click", e => {
+      const t = e.target, c = S.c; if (!c) return;
+      if (t.dataset.rm !== undefined) { read(); c.items.splice(+t.dataset.rm, 1); editor(); if (!c.items.length) D.toast("No references left: Save deletes the citation.", false, 4000); }
+      if (t.dataset.up !== undefined) { read(); const k = +t.dataset.up; [c.items[k - 1], c.items[k]] = [c.items[k], c.items[k - 1]]; editor(); }
+      if (t.dataset.det !== undefined) refDetails(String(c.items[+t.dataset.det].id));
+      const h = t.closest("[data-add]"); if (h) { read(); c.items.push({ id: String(h.dataset.add) }); editor(); D.toast("Reference added. Click Save changes.", false, 2500); }
+      if (t.id === "mSave") save();
+      if (t.id === "mDel") act({ action: "delete", cid: S.cur }, "Citation deleted; the reference list is updated.");
+      if (t.id === "mGoto") D.busy(() => D.send({ action: "goto", cid: S.cur }));
+    });
+    $("#mUpd").onclick = () => act({ action: "refresh" }, "Citations and the reference list are up to date.");
+  };
+})();
+</script>
+<script>
+"use strict";
+(function () {
+  const { $, esc } = D;
+  let S = { lib: [], rows: [], sel: [], anchor: -1, sort: { k: "author", d: 1 }, where: "lib", online: [], st: {} };
+  const key = d => ({ author: D.authors(d) || d.title || "", year: D.year(d), title: d.title || "", journal: d["container-title"] || d.publisher || "" });
+  function filter() {
+    if (S.where === "online") { S.rows = S.online; return; }
+    const words = $("#q").value.trim().toLowerCase().split(/\s+/).filter(Boolean), fol = $("#folder").value;
+    let a = S.lib;
+    if (fol) a = a.filter(d => ((d._meta && d._meta.collections) || []).map(String).includes(fol));
+    if (words.length) a = a.filter(d => { const h = D.hay(d); return words.every(w => h.includes(w)); });
+    const k = S.sort.k; a = [...a].sort((x, y) => String(key(x)[k]).localeCompare(String(key(y)[k])) * S.sort.d);
+    S.rows = a.map(d => ({ d }));
+  }
+  function draw() {
+    const R = $("#rows");
+    if (!S.rows.length) { R.innerHTML = `<tr><td colspan="4" class="empty">${S.where === "online" ? "Type a topic, title or author, or a DOI, and press Enter." : S.lib.length ? "No reference matches. Try fewer words, or search Online." : "Your PolyCite library is empty. Search Online to add references."}</td></tr>`; }
+    else R.innerHTML = S.rows.slice(0, 400).map((r, i) => { const d = r.d; return `<tr data-i="${i}" class="${S.sel.includes(i) ? "on" : ""}"><td title="${esc(D.fullNames(d).join("; "))}">${esc(D.authors(d) || "(no author)")}</td><td>${esc(D.year(d))}</td>
+      <td title="${esc(d.title)}">${esc(d.title || "(no title)")}${r.inLib ? ' <span class="lib">· in your library</span>' : ""}</td><td title="${esc(d["container-title"] || d.publisher || "")}">${esc(d["container-title"] || d.publisher || "")}</td></tr>`; }).join("");
+    $("#info").textContent = S.where === "online" ? (S.rows.length ? `${S.rows.length} found online` : "") : `${S.rows.length} of ${S.lib.length} references`;
+    showSel();
+  }
+  async function showSel() {
+    document.body.classList.remove("editing");
+    const rs = S.sel.map(i => S.rows[i]).filter(Boolean);
+    $("#insert").disabled = !rs.length;
+    $("#insert").textContent = S.st.sel ? "Add to citation" : rs.length > 1 ? `Insert (${rs.length})` : "Insert";
+    $("#page").disabled = rs.length > 1;
+    const d = rs.length ? rs[rs.length - 1].d : null;
+    let prev = "";
+    if (rs.length && S.st.style) {
+      try {
+        const items = {}; rs.forEach((r, k) => { items["p" + k] = Object.assign(PCW.cslItem(Object.assign({}, r.d, { id: "p" + k }))); });
+        const eng = await PCW.engineFor({ style: S.st.style, locale: S.st.locale || "" }, items);
+        const pg = $("#page").value.trim();
+        const c = { citationID: "x", citationItems: rs.map((r, k) => Object.assign({ id: "p" + k }, pg && k === 0 && rs.length === 1 ? { locator: pg, label: "page" } : {})), properties: { noteIndex: S.st.note && $("#asNote").checked ? 1 : 0 } };
+        if ($("#form").value) c.properties.mode = $("#form").value;
+        const out = eng.rebuildProcessorState([c], "html", []);
+        prev = out[0] ? out[0][2] : "";
+      } catch (e) { prev = ""; }
+    }
+    $("#det").innerHTML = (prev ? `<div class="prev">Citation: ${prev}</div>` : "") + D.details(d) +
+      (d && !rs[rs.length - 1].online && rs.length === 1 ? '<div class="detbar"><button class="btn" id="edRef">Edit reference</button></div>' : "");
+    const eb = $("#edRef"); if (eb) eb.onclick = () => editRef(d);
+  }
+  /* correct a reference (authors, title, journal…) here: saved in the PolyCite library and updated in the document */
+  function editRef(d) {
+    const T = D.TYPES, nm = (d.author || []).map(p => p.literal || [p.family, p.given].filter(Boolean).join(", ")).join("\n");
+    const box = d.type === "chapter" ? "Book title" : d.type === "paper-conference" ? "Conference" : "Journal";
+    const F = [["author", "Authors", nm, "ta"], ["year", "Year", D.year(d) === "n.d." ? "" : D.year(d)], ["title", "Title", d.title, "ta2"], ["container-title", box, d["container-title"]],
+      ["volume", "Volume", d.volume], ["issue", "Issue", d.issue], ["page", "Pages", d.page], ["publisher", "Publisher", d.publisher], ["edition", "Edition", d.edition],
+      ["ISBN", "ISBN", d.ISBN], ["DOI", "DOI", d.DOI], ["URL", "URL", d.URL]];
+    const typeSel = `<select data-k="type">${Object.keys(T).map(k => `<option value="${k}"${k === d.type ? " selected" : ""}>${T[k]}</option>`).join("")}${T[d.type] || !d.type ? "" : `<option value="${esc(d.type)}" selected>${esc(d.type)}</option>`}</select>`;
+    document.body.classList.add("editing");
+    $("#det").innerHTML = `<div class="prev" style="font-family:inherit">Edit reference: saved in your PolyCite library, and every citation of it in this document follows. Authors: one per line, Family, Given.</div>
+      <div class="edref"><label>Reference type</label>${typeSel}` + F.map(([k, l, v, m]) => `<label>${l}</label>` + (m ? `<textarea data-k="${k}" rows="${m === "ta" ? 4 : 2}">${esc(v || "")}</textarea>` : `<input type="text" data-k="${k}" value="${esc(v || "")}">`)).join("") +
+      `</div><div class="edbar"><button class="btn" id="edCancel">Cancel</button><button class="btn pri" id="edSave">Save</button></div>`;
+    $("#edCancel").onclick = showSel;
+    $("#edSave").onclick = () => D.busy(async () => {
+      const it = {}; for (const k in d) if (k !== "_meta" && k !== "id") it[k] = d[k];
+      $("#det").querySelectorAll("[data-k]").forEach(i => { const k = i.dataset.k, v = i.value.trim();
+        if (k === "author") { if (v) it.author = v.split(/\n+/).map(x => x.trim()).filter(Boolean).map(x => x.includes(",") ? { family: x.split(",")[0].trim(), given: x.split(",").slice(1).join(",").trim() } : { literal: x }); else delete it.author; }
+        else if (k === "year") { if (v) it.issued = { "date-parts": [[+v || v]] }; else delete it.issued; } else if (v) it[k] = v; else delete it[k]; });
+      await D.api("/api/items/" + d.id, { item: it }, "PUT");
+      const j = await D.api("/api/state"); S.lib = j.items.filter(x => !(x._meta && x._meta.deleted));
+      const keep = String(d.id); filter(); S.sel = [Math.max(0, S.rows.findIndex(r => String(r.d.id) === keep))]; draw();
+      S.st = await D.send({ action: "refresh" });
+      D.toast("Reference saved. Its citations and the reference list are updated.");
+    });
+    const first = $("#det").querySelector("[data-k=author]"); if (first) first.focus();
+  }
+  function mark() { document.querySelectorAll("#rows tr[data-i]").forEach(tr => tr.classList.toggle("on", S.sel.includes(+tr.dataset.i))); showSel(); }
+  function pick(i, e) {
+    if (e && (e.ctrlKey || e.metaKey)) { S.sel = S.sel.includes(i) ? S.sel.filter(x => x !== i) : [...S.sel, i]; S.anchor = i; }
+    else if (e && e.shiftKey && S.anchor >= 0) { const a = Math.min(S.anchor, i), b = Math.max(S.anchor, i); S.sel = []; for (let k = a; k <= b; k++) S.sel.push(k); }
+    else { S.sel = [i]; S.anchor = i; }
+    mark();
+  }
+  async function findOnline() {
+    const q = $("#q").value.trim(); if (q.length < 2) { $("#q").focus(); return; }
+    $("#rows").innerHTML = '<tr><td colspan="4" class="empty">Searching…</td></tr>';
+    try {
+      const j = await D.api("/api/online/search", { q, where: "all", limit: 25 });
+      S.online = j.results.map(r => ({ d: Object.assign({ _online: r }, r.csl), inLib: r.in_library, online: r }));
+      S.rows = S.online;
+      S.sel = S.online.map((r, i) => r.online.exact ? i : -1).filter(i => i >= 0);
+      if (!S.sel.length && S.online.length) S.sel = [0];
+      draw();
+      if (j.messages && j.messages.length) D.toast(j.messages.join(" "), false, 7000);
+    } catch (e) { $("#rows").innerHTML = `<tr><td colspan="4" class="empty">${esc(e.message)}</td></tr>`; }
+  }
+  async function doInsert() {
+    const rs = S.sel.map(i => S.rows[i]).filter(Boolean); if (!rs.length || S.inserting) return;
+    S.inserting = true;
+    await D.busy(async () => {
+      const ids = [];
+      const toAdd = rs.filter(r => r.online && !r.inLib);
+      let added = [];
+      if (toAdd.length) { const j = await D.api("/api/online/add", { items: toAdd.map(r => r.online.csl) }); added = j.ids.concat(j.existing); }
+      let k = 0;
+      for (const r of rs) ids.push(String(r.online ? (r.inLib || added[k++]) : r.d.id));
+      const pg = $("#page").value.trim();
+      await D.send({ action: "insert", items: ids.map((id, n) => Object.assign({ id }, pg && n === 0 && ids.length === 1 ? { locator: pg } : {})), mode: $("#form").value, note: !!(S.st.note && $("#asNote").checked),
+        form: S.st.sel && S.formTouched ? $("#form").value : undefined });
+    });
+    S.inserting = false;
+  }
+  function setWhere(w) {
+    S.where = w; $("#where").value = w; S.sel = []; $("#folder").style.display = w === "lib" ? "" : "none";
+    $("#find").style.display = w === "online" ? "" : "none";
+    $("#hint").textContent = w === "online" ? "Type a topic, title or DOI and press Enter or Search online. Double-click a result to insert it." : "The list narrows as you type. Double-click a reference to insert it.";
+    $("#q").placeholder = w === "online" ? "Topic, title or author, or a DOI / ISBN / PubMed ID" : "Type an author, title, year or keyword";
+    filter(); draw(); $("#q").focus();
+  }
+  D.ready(async () => {
+    S.st = await D.state();
+    if (S.st.error) throw new Error(S.st.error);
+    if (S.st.warn) D.toast(S.st.warn, true, 15000);  // the document could not be read fully: inserting still works
+    $("#styleName").textContent = S.st.styleTitle ? "Style: " + S.st.styleTitle : "";
+    $("#noteWrap").style.display = S.st.note ? "flex" : "none";
+    if (S.st.sel) {  // the cursor is in a citation: change it here, or add references to it
+      const row = (S.st.list || []).find(x => x.cid === S.st.sel.cid), c = row ? row.c : { items: [], mode: "" };
+      $("#selNote").style.display = "flex"; $("#selText").textContent = (S.st.sel.text || "").trim();
+      $("#selForm").value = ["", "composite", "suppress-author"].includes(c.mode || "") ? (c.mode || "") : "";
+      $("#form").value = $("#selForm").value;
+      const one = c.items && c.items.length === 1; $("#selPage").style.display = one ? "" : "none"; $("#selPage").value = one ? (c.items[0].locator || "") : "";
+      $("#selApply").onclick = () => D.busy(() => D.send({ action: "form", cid: S.st.sel.cid, mode: $("#selForm").value, locator: one ? $("#selPage").value.trim() : undefined }));
+      $("#selForm").onchange = () => { $("#form").value = $("#selForm").value; S.formTouched = true; showSel(); };
+    }
+    const j = await D.api("/api/state");
+    S.lib = j.items.filter(d => !(d._meta && d._meta.deleted));
+    const byP = {}; (j.collections || []).forEach(c => (byP[c.parent || 0] = byP[c.parent || 0] || []).push(c));
+    const opts = []; (function add(p, dep) { (byP[p] || []).sort((a, b) => a.name.localeCompare(b.name)).forEach(c => { opts.push(`<option value="${c.id}">${" ".repeat(dep)}${esc(c.name)}</option>`); add(c.id, dep + 1); }); })(0, 0);
+    $("#folder").insertAdjacentHTML("beforeend", opts.join(""));
+    filter(); draw(); $("#q").focus();
+    const tab = w => { document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === w)));
+      $("#tabIns").style.display = w === "ins" ? "flex" : "none"; $("#tabCit").style.display = w === "cit" ? "flex" : "none";
+      if (w === "cit") window.startCitations(S.st); else $("#q").focus(); };
+    document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => tab(b.dataset.tab));
+    $("#citCount").textContent = (S.st.list || []).length ? `(${S.st.list.length})` : "";
+    if (new URLSearchParams(location.search).get("tab") === "cit") { $("#tabs").style.display = "flex"; tab("cit"); }
+    let t; $("#q").addEventListener("input", () => { if (S.where === "lib") { clearTimeout(t); t = setTimeout(() => { S.sel = []; filter(); if (S.rows.length) S.sel = [0]; draw(); }, 120); } });
+    $("#q").addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); if (S.where === "online") findOnline(); else if (e.ctrlKey || S.sel.length) doInsert(); }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const n = S.rows.length; if (!n) return; let i = S.sel.length ? S.sel[S.sel.length - 1] : -1; i = Math.max(0, Math.min(n - 1, i + (e.key === "ArrowDown" ? 1 : -1))); pick(i); const tr = document.querySelector(`#rows tr[data-i="${i}"]`); if (tr) tr.scrollIntoView({ block: "nearest" }); }
+    });
+    $("#find").onclick = () => { if (S.where === "online") findOnline(); else { filter(); draw(); } };
+    $("#where").onchange = e => setWhere(e.target.value);
+    $("#folder").onchange = () => { S.sel = []; filter(); draw(); };
+    // one click selects, a double-click inserts the reference at once
+    $("#rows").addEventListener("click", e => { const tr = e.target.closest("tr[data-i]"); if (!tr) return;
+      if (e.detail >= 2) { if (!S.sel.includes(+tr.dataset.i)) pick(+tr.dataset.i); doInsert(); } else pick(+tr.dataset.i, e); });
+    document.querySelectorAll("th[data-s]").forEach(th => th.onclick = () => { const k = th.dataset.s; S.sort = { k, d: S.sort.k === k ? -S.sort.d : 1 }; S.sel = []; filter(); draw(); });
+    $("#page").addEventListener("input", showSel); $("#form").onchange = () => { S.formTouched = true; if (S.st.sel) $("#selForm").value = $("#form").value; showSel(); }; $("#asNote").onchange = showSel;
+    $("#insert").onclick = doInsert;
+    $("#cancel").onclick = () => D.send({ action: "close" });
+    $("#mClose").onclick = () => D.send({ action: "close" });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") D.send({ action: "close" }); });
+  });
+})();
+</script>
+</body></html>

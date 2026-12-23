@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PolyCite</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>
+body{margin:0;font:14px/1.5 "Segoe UI",Arial,sans-serif;color:#1d2840;display:flex;flex-direction:column;height:100vh}
+header{background:#16226A;color:#fff;padding:9px 14px;font:700 15px Georgia,serif}
+p{margin:14px 16px;flex:1}
+.bar{display:flex;justify-content:flex-end;padding:10px 14px;border-top:1px solid #dde3ec}
+button{font:600 13px "Segoe UI",Arial;padding:7px 18px;border-radius:6px;border:1px solid #1f3a93;background:#1f3a93;color:#fff;cursor:pointer}
+</style></head><body>
+<header>PolyCite</header>
+<p id="m"></p>
+<div class="bar"><button id="ok">OK</button></div>
+<script>
+document.getElementById("m").textContent = new URLSearchParams(location.search).get("m") || "";
+const close = () => { try { Office.context.ui.messageParent("close"); } catch (e) { window.close(); } };
+Office.onReady(() => { document.getElementById("ok").onclick = close; document.getElementById("ok").focus(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" || e.key === "Enter") close(); });
+</script>
+</body></html>
